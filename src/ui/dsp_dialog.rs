@@ -1,6 +1,7 @@
 use crate::services::NativeAudioProcessor;
 use crate::ui::DspProgressMessage;
 use crate::ui::app::MusicBoxApp;
+use crate::ui::config;
 use std::sync::mpsc;
 use std::thread;
 
@@ -39,14 +40,15 @@ pub fn render_dsp_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) {
         return;
     }
 
+    let config = config::load_config();
     let dialog_size = if app.dsp_dialog.is_processing || app.dsp_dialog.error_summary.is_some() {
-        egui::vec2(360.0, 320.0)
+        config.dialog.to_vec2_dsp_processing()
     } else {
-        egui::vec2(360.0, 270.0)
+        config.dialog.to_vec2_dsp_normal()
     };
 
     let parent_rect = ctx.input(|i| i.viewport().outer_rect).unwrap_or_else(|| {
-        egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::vec2(960.0, 680.0))
+        egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::Vec2::new(960.0, 680.0))
     });
     let pos = parent_rect.center() - dialog_size / 2.0;
 
@@ -76,9 +78,10 @@ pub fn render_dsp_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) {
 }
 
 pub fn render_dsp_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context) {
+    let config = config::load_config();
     egui::CentralPanel::default().show(ctx, |ui| {
         ui.heading("Audio DSP Processing");
-        ui.add_space(8.0);
+        ui.add_space(config.spacing.group_spacing);
 
         let selected_count = if app.selected_track_indices.is_empty() {
             app.project.tracks.len()
@@ -87,7 +90,7 @@ pub fn render_dsp_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context) {
         };
 
         ui.label(format!("Target: {} track(s) selected", selected_count));
-        ui.add_space(8.0);
+        ui.add_space(config.spacing.group_spacing);
 
         ui.group(|ui| {
             ui.checkbox(
@@ -106,7 +109,7 @@ pub fn render_dsp_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context) {
             }
         });
 
-        ui.add_space(4.0);
+        ui.add_space(config.spacing.item_spacing_y);
 
         ui.group(|ui| {
             ui.checkbox(
@@ -126,17 +129,17 @@ pub fn render_dsp_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context) {
         });
 
         if app.dsp_dialog.is_processing {
-            ui.add_space(8.0);
+            ui.add_space(config.spacing.group_spacing);
             ui.add(egui::ProgressBar::new(app.dsp_dialog.progress_percent).show_percentage());
             ui.label(&app.dsp_dialog.progress_text);
         }
 
         if let Some(err) = &app.dsp_dialog.error_summary {
-            ui.add_space(4.0);
+            ui.add_space(config.spacing.item_spacing_y);
             ui.colored_label(egui::Color32::RED, err);
         }
 
-        ui.add_space(12.0);
+        ui.add_space(config.spacing.group_spacing * 2.0);
         ui.horizontal(|ui| {
             let apply_btn =
                 ui.add_enabled(!app.dsp_dialog.is_processing, egui::Button::new("Apply"));

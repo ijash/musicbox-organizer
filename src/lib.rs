@@ -5,3 +5,4 @@ pub mod ui;
 
 pub use models::*;
 pub use services::*;
+pub use ui::config::UiConfig;

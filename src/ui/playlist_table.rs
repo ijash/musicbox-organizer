@@ -1,5 +1,6 @@
 use crate::models::ProjectTrack;
 use crate::ui::app::{MusicBoxApp, TableColumn};
+use crate::ui::config;
 use egui_extras::{Column, TableBuilder};
 use std::path::Path;
 
@@ -56,6 +57,7 @@ fn handle_row_selection(app: &mut MusicBoxApp, row_idx: usize, is_selected: bool
 }
 
 pub fn render_playlist_table(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
+    let config = config::load_config();
     if app.project.tracks.is_empty() {
         ui.vertical_centered(|ui| {
             ui.add_space(40.0);
@@ -75,12 +77,28 @@ pub fn render_playlist_table(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
                 .resizable(true)
                 .vscroll(true)
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-                .column(Column::exact(32.0))
-                .column(Column::initial(190.0).at_least(100.0).clip(true))
-                .column(Column::initial(180.0).at_least(100.0).clip(true))
-                .column(Column::initial(95.0).at_least(60.0).clip(true))
-                .column(Column::remainder().at_least(120.0).clip(true))
-                .header(22.0, |mut header| {
+                .column(Column::exact(config.table.track_column_width))
+                .column(
+                    Column::initial(config.table.filename_column_width)
+                        .at_least(100.0)
+                        .clip(true),
+                )
+                .column(
+                    Column::initial(config.table.title_column_width)
+                        .at_least(100.0)
+                        .clip(true),
+                )
+                .column(
+                    Column::initial(config.table.artist_column_width)
+                        .at_least(60.0)
+                        .clip(true),
+                )
+                .column(
+                    Column::remainder()
+                        .at_least(config.table.source_file_column_min_width)
+                        .clip(true),
+                )
+                .header(config.table.row_height(), |mut header| {
                     header.col(|ui| {
                         ui.strong("#");
                     });
@@ -98,7 +116,7 @@ pub fn render_playlist_table(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
                     });
                 })
                 .body(|body| {
-                    body.rows(22.0, num_tracks, |mut row| {
+                    body.rows(config.table.row_height(), num_tracks, |mut row| {
                         let row_idx = row.index();
                         let is_selected = app.selected_track_indices.contains(&row_idx);
                         row.set_selected(is_selected);

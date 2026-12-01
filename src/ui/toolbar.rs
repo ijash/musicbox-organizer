@@ -1,6 +1,7 @@
 use crate::models::{ProjectFile, ProjectTrack};
 use crate::services::{DirectoryScanner, Id3Service};
 use crate::ui::app::MusicBoxApp;
+use crate::ui::config;
 use std::path::PathBuf;
 
 fn get_starting_dir() -> PathBuf {
@@ -8,47 +9,69 @@ fn get_starting_dir() -> PathBuf {
 }
 
 pub fn render_toolbar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
+    let config = config::load_config();
     ui.horizontal_wrapped(|ui| {
-        if ui.button("📁 Scan Folder...").clicked() {
+        if ui
+            .button(format!("{} Scan Folder...", config.symbol.folder_open))
+            .clicked()
+        {
             scan_folder_dialog(app);
         }
 
-        if ui.button("➕ Add MP3").clicked() {
+        if ui
+            .button(format!("{} Add MP3", config.symbol.add_track))
+            .clicked()
+        {
             add_mp3_dialog(app);
         }
 
         let has_selection = !app.selected_track_indices.is_empty();
 
         if ui
-            .add_enabled(has_selection, egui::Button::new("🗑 Remove"))
+            .add_enabled(
+                has_selection,
+                egui::Button::new(format!("{} Remove", config.symbol.remove_track)),
+            )
             .clicked()
         {
             remove_selected_tracks(app);
         }
 
         if ui
-            .add_enabled(can_move_up(app), egui::Button::new("⬆ Up"))
+            .add_enabled(
+                can_move_up(app),
+                egui::Button::new(format!("{} Up", config.symbol.move_up)),
+            )
             .clicked()
         {
             move_selected_up(app);
         }
 
         if ui
-            .add_enabled(can_move_down(app), egui::Button::new("⬇ Down"))
+            .add_enabled(
+                can_move_down(app),
+                egui::Button::new(format!("{} Down", config.symbol.move_down)),
+            )
             .clicked()
         {
             move_selected_down(app);
         }
 
-        if ui.button("⚙ Audio Tools...").clicked() {
+        if ui
+            .button(format!("{} Audio Tools...", config.symbol.audio_tools))
+            .clicked()
+        {
             app.dsp_dialog.is_open = true;
         }
 
-        if ui.button("📂 Open").clicked() {
+        if ui
+            .button(format!("{} Open", config.symbol.open_folder))
+            .clicked()
+        {
             open_project_dialog(app);
         }
 
-        if ui.button("💾 Save").clicked() {
+        if ui.button(format!("{} Save", config.symbol.save)).clicked() {
             save_project(app);
         }
     });
