@@ -149,14 +149,6 @@ impl ExportDialog {
         }
         Ok(())
     }
-
-    /// Eject selected device
-    pub fn eject_selected(&self, export_service: &ExportService) -> Result<(), Box<dyn Error>> {
-        if let Some(device) = self.selected_device() {
-            export_service.eject(&device.id)?;
-        }
-        Ok(())
-    }
 }
 
 /// Text & RTF playlist summary export helper

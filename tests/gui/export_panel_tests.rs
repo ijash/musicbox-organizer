@@ -6,6 +6,8 @@ use std::sync::mpsc;
 
 #[test]
 fn test_export_panel_devices_and_subpath() {
+    use egui_kittest::kittest::Queryable;
+
     let mut app = MusicBoxApp::default();
     let dev = Device::new(
         "/dev/sdb1".to_string(),
@@ -38,6 +40,7 @@ fn test_export_panel_devices_and_subpath() {
         Some("/dev/sdb1")
     );
     assert_eq!(harness.state().export_panel.subpath, "my_music");
+    assert!(harness.query_by_label("⏏ Eject").is_none());
 }
 
 #[test]

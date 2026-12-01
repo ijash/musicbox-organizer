@@ -118,11 +118,6 @@ impl ExportService {
         Ok(())
     }
 
-    /// Eject/unmount device safely
-    pub fn eject(&self, device_id: &str) -> Result<(), Box<dyn Error>> {
-        self.device_manager.eject_device(device_id)
-    }
-
     /// Copy single track with overwrite check
     pub fn copy_track(
         &self,

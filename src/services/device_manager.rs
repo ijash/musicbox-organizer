@@ -23,9 +23,6 @@ pub trait DeviceManager: Send + Sync {
 
     /// Format device to FAT32 or exFAT
     fn format_device(&self, device_id: &str, filesystem: FileSystem) -> Result<(), Box<dyn Error>>;
-
-    /// Eject/unmount device safely
-    fn eject_device(&self, device_id: &str) -> Result<(), Box<dyn Error>>;
 }
 
 /// Factory for platform-specific DeviceManager

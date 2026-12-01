@@ -70,7 +70,7 @@ fn test_device_rejects_zero_capacity() {
 }
 
 #[test]
-fn test_windows_unsupported_format_and_eject_errors() {
+fn test_windows_unsupported_format_error() {
     #[cfg(any(target_os = "windows", test))]
     {
         use musicbox_organizer::platform::windows::WindowsDeviceManager;
@@ -82,32 +82,20 @@ fn test_windows_unsupported_format_and_eject_errors() {
             format_err.to_string(),
             "Device formatting is not yet supported on Windows"
         );
-
-        let eject_err = mgr.eject_device("D:").unwrap_err();
-        assert_eq!(
-            eject_err.to_string(),
-            "Safe eject is not yet supported on Windows"
-        );
     }
 }
 
 #[test]
-fn test_macos_unsupported_format_and_eject_errors() {
+fn test_macos_unsupported_format_error() {
     use musicbox_organizer::platform::macos::MacOSDeviceManager;
     use musicbox_organizer::services::DeviceManager;
 
     let mgr = MacOSDeviceManager::new();
-    let format_err = mgr
+    let format_res = mgr
         .format_device("/dev/disk2s1", FileSystem::FAT32)
         .unwrap_err();
     assert_eq!(
-        format_err.to_string(),
+        format_res.to_string(),
         "Device formatting is not yet supported on macOS"
-    );
-
-    let eject_err = mgr.eject_device("/dev/disk2s1").unwrap_err();
-    assert_eq!(
-        eject_err.to_string(),
-        "Safe eject is not yet supported on macOS"
     );
 }

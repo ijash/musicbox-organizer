@@ -125,10 +125,6 @@ impl DeviceManager for WindowsDeviceManager {
     ) -> Result<(), Box<dyn Error>> {
         Err("Device formatting is not yet supported on Windows".into())
     }
-
-    fn eject_device(&self, _device_id: &str) -> Result<(), Box<dyn Error>> {
-        Err("Safe eject is not yet supported on Windows".into())
-    }
 }
 
 #[cfg(test)]
@@ -136,20 +132,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_windows_format_and_eject_unsupported() {
+    fn test_windows_format_unsupported() {
         let mgr = WindowsDeviceManager::new();
         let format_res = mgr.format_device("E:", FileSystem::FAT32);
         assert!(format_res.is_err());
         assert_eq!(
             format_res.unwrap_err().to_string(),
             "Device formatting is not yet supported on Windows"
-        );
-
-        let eject_res = mgr.eject_device("E:");
-        assert!(eject_res.is_err());
-        assert_eq!(
-            eject_res.unwrap_err().to_string(),
-            "Safe eject is not yet supported on Windows"
         );
     }
 }
