@@ -45,10 +45,6 @@ impl DeviceManager for MockDeviceManager {
     ) -> Result<(), Box<dyn Error>> {
         Ok(())
     }
-
-    fn eject_device(&self, _device_id: &str) -> Result<(), Box<dyn Error>> {
-        Ok(())
-    }
 }
 
 #[test]

@@ -202,21 +202,4 @@ impl DeviceManager for LinuxDeviceManager {
         }
         Ok(())
     }
-
-    fn eject_device(&self, device_id: &str) -> Result<(), Box<dyn Error>> {
-        // Try udisks2 first, then fall back to umount + eject
-        let result = std::process::Command::new("udisks2")
-            .arg("--unmount")
-            .arg(device_id)
-            .output();
-        match result {
-            Ok(_) => Ok(()),
-            Err(_) => {
-                // Fallback: unmount then eject
-                let _ = std::process::Command::new("umount").arg(device_id).output();
-                let _ = std::process::Command::new("eject").arg(device_id);
-                Ok(())
-            }
-        }
-    }
 }

@@ -415,16 +415,6 @@ fn main() {
                     if let Some(job) = &dialog.current_job {
                         println!("Files written: {}/{}", job.files_written, job.tracks.len());
                     }
-                    print!("Eject device safely? [Y/n]: ");
-                    io::stdout().flush().ok();
-                    let mut eject_in = String::new();
-                    io::stdin().read_line(&mut eject_in).ok();
-                    if !eject_in.trim().eq_ignore_ascii_case("n") {
-                        match dialog.eject_selected(&service) {
-                            Ok(_) => println!("Device safely unmounted/ejected."),
-                            Err(e) => eprintln!("Failed to eject device: {}", e),
-                        }
-                    }
                 }
                 Err(e) => eprintln!("Export failed: {}", e),
             }

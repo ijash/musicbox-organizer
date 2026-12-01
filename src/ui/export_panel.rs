@@ -83,7 +83,7 @@ pub fn render_export_panel(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
         ui.checkbox(&mut app.export_panel.reformat_enabled, "Reformat Media");
     });
 
-    // Row 4: Export & Eject Actions
+    // Row 4: Export Actions
     ui.horizontal_wrapped(|ui| {
         let export_enabled = !app.export_panel.is_exporting
             && app.export_panel.selected_device_id.is_some()
@@ -96,15 +96,6 @@ pub fn render_export_panel(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
             app.export_panel.show_export_confirm = true;
             app.export_panel.show_reformat_confirm = app.export_panel.reformat_enabled;
             app.export_panel.reformat_ack_checkbox = false;
-        }
-
-        let eject_enabled =
-            !app.export_panel.is_exporting && app.export_panel.selected_device_id.is_some();
-        if ui
-            .add_enabled(eject_enabled, egui::Button::new("⏏ Eject"))
-            .clicked()
-        {
-            eject_device(app);
         }
     });
 
@@ -364,19 +355,4 @@ fn start_export(app: &mut MusicBoxApp) {
 
         let _ = tx.send(ExportProgressMessage::Finished { total_bytes });
     });
-}
-
-fn eject_device(app: &mut MusicBoxApp) {
-    if let Some(id) = &app.export_panel.selected_device_id {
-        let mgr = create_device_manager();
-        match mgr.eject_device(id) {
-            Ok(()) => {
-                app.status_message = format!("Device {} safely ejected", id);
-                scan_devices(app);
-            }
-            Err(e) => {
-                app.status_message = format!("Ejection failed: {}", e);
-            }
-        }
-    }
 }
