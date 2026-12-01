@@ -197,8 +197,8 @@ fn test_export_catalog_toolbar_button_opens_dialog_full_app() {
     // Initial state: dialog closed
     assert!(!harness.state().export_catalog_dialog.is_open);
 
-    // Click toolbar button
-    harness.get_by_label("📄 Export Catalog...").click();
+    // Click bottom action bar button
+    harness.get_by_label("📄 Export Catalog").click();
     harness.step();
 
     // Dialog state is open

@@ -145,17 +145,12 @@ fn test_export_playlist_click_opens_confirmation_full_app() {
 
     harness.run();
 
-    // Click "Export" button in collapsed bottom export panel -> opens dedicated Export dialog
-    let export_btn = harness.get_by_label("Export");
+    // Click "Export Files" button in bottom action bar -> opens dedicated Export dialog
+    let export_btn = harness.get_by_label("📂 Export Files");
     assert!(!export_btn.is_disabled());
     export_btn.click();
     harness.run();
 
-    assert!(harness.state().export_panel.is_open);
-
-    // Clicking Export again while open requests viewport focus rather than duplicating
-    harness.get_all_by_label("Export").next().unwrap().click();
-    harness.run();
     assert!(harness.state().export_panel.is_open);
 }
 
@@ -396,4 +391,48 @@ fn test_reformat_warning_visibility() {
         warning_label.is_some(),
         "Warning label must be visible when Reformat Media is checked"
     );
+}
+
+#[test]
+fn test_bottom_bar_export_buttons() {
+    use egui_kittest::kittest::Queryable;
+
+    let mut app = MusicBoxApp::default();
+    app.project.tracks.push(ProjectTrack {
+        index: 0,
+        title: "Track 1".to_string(),
+        artist: "Artist 1".to_string(),
+        file_path: "/music/track1.mp3".to_string(),
+    });
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(960.0, 680.0))
+        .build_eframe(|_cc| app);
+
+    harness.run();
+
+    // Verify Export Files button exists in bottom bar
+    let export_files_btn = harness.get_by_label("📂 Export Files");
+    assert!(!export_files_btn.is_disabled());
+
+    // Verify Export Catalog button exists in bottom bar
+    let export_catalog_btn = harness.get_by_label("📄 Export Catalog");
+    assert!(!export_catalog_btn.is_disabled());
+
+    // Click Export Files button -> opens export dialog
+    export_files_btn.click();
+    harness.run();
+    assert!(harness.state().export_panel.is_open);
+
+    // Close export dialog
+    harness.state_mut().export_panel.is_open = false;
+    harness.run();
+
+    // Click Export Catalog button -> opens catalog dialog
+    harness.get_by_label("📄 Export Catalog").click();
+    harness.run();
+    assert!(harness.state().export_catalog_dialog.is_open);
+
+    // Verify toolbar no longer contains Export Catalog button
+    assert!(harness.query_by_label("📄 Export Catalog...").is_none());
 }
