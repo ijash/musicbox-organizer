@@ -179,7 +179,7 @@ fn test_export_dialog_directory_mode_hides_device_and_reformat() {
 
     let mut harness = Harness::builder().build_state(
         |ctx, state: &mut MusicBoxApp| {
-            render_export_dialog_contents(state, ctx);
+            render_export_dialog_contents(state, ctx, 340.0);
         },
         app,
     );
@@ -238,7 +238,7 @@ fn test_export_dialog_removable_mode_and_browse_mount_guard() {
 
     let mut harness = Harness::builder().build_state(
         |ctx, state: &mut MusicBoxApp| {
-            render_export_dialog_contents(state, ctx);
+            render_export_dialog_contents(state, ctx, 340.0);
         },
         app,
     );
@@ -288,7 +288,7 @@ fn test_export_dialog_live_validation_disables_export_on_invalid_path() {
 
     let mut harness = Harness::builder().build_state(
         |ctx, state: &mut MusicBoxApp| {
-            render_export_dialog_contents(state, ctx);
+            render_export_dialog_contents(state, ctx, 340.0);
         },
         app,
     );
@@ -344,5 +344,56 @@ fn test_export_progress_channel_messages() {
             .export_panel
             .export_status
             .contains("10.0 MB")
+    );
+}
+
+#[test]
+fn test_reformat_warning_visibility() {
+    use egui_kittest::kittest::Queryable;
+
+    let mut app = MusicBoxApp::default();
+    let dev = Device::new(
+        "/dev/sdb1".to_string(),
+        "USB DISK".to_string(),
+        16_000_000_000,
+        8_000_000_000,
+        FileSystem::FAT32,
+        Some(PathBuf::from("/media/usb")),
+        true,
+        false,
+    )
+    .unwrap();
+
+    app.export_panel.available_devices.push(dev);
+    app.export_panel.selected_device_id = Some("/dev/sdb1".to_string());
+    app.export_panel.reformat_enabled = false;
+
+    let mut harness = Harness::builder().build_state(
+        |ctx, state| {
+            musicbox_organizer::ui::render_export_dialog_contents(state, ctx, 340.0);
+        },
+        app,
+    );
+
+    harness.run();
+
+    // Warning should be HIDDEN when reformat_enabled is false
+    assert!(
+        harness
+            .query_by_label("Warning: all existing contents will be erased during export.")
+            .is_none(),
+        "Warning label must be hidden when Reformat Media is unchecked"
+    );
+
+    // Now enable reformat and verify warning appears
+    harness.state_mut().export_panel.reformat_enabled = true;
+    harness.run();
+
+    // Warning should be VISIBLE when reformat_enabled is true
+    let warning_label =
+        harness.query_by_label("Warning: all existing contents will be erased during export.");
+    assert!(
+        warning_label.is_some(),
+        "Warning label must be visible when Reformat Media is checked"
     );
 }

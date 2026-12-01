@@ -29,6 +29,7 @@ pub struct ExportPanelState {
     pub is_exporting: bool,
     pub export_progress: f32,
     pub export_status: String,
+    pub last_viewport_height: f32,
 }
 
 impl Default for ExportPanelState {
@@ -49,6 +50,7 @@ impl Default for ExportPanelState {
             is_exporting: false,
             export_progress: 0.0,
             export_status: String::new(),
+            last_viewport_height: 0.0,
         }
     }
 }
