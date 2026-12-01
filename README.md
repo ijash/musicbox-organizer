@@ -122,7 +122,7 @@ git push origin v1.0.0
 
 ## Changelog
 
-### v1.1.0 (2026-12-02)
+### v1.1.0 (2026-12-01)
 
 - **Feature 012 (Custom Export Location)**:
   - Dedicated auto-sized Export dialog window triggered from main-window `Export` button.
