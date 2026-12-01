@@ -23,6 +23,7 @@ pub struct ExportDialog {
     pub export_subpath: PathBuf,
     pub warning_dialog: Option<ReformatWarningDialog>,
     pub current_job: Option<ExportJob>,
+    pub last_viewport_height: f32,
 }
 
 impl Default for ExportDialog {
@@ -42,6 +43,7 @@ impl ExportDialog {
             export_subpath: PathBuf::from("/"),
             warning_dialog: None,
             current_job: None,
+            last_viewport_height: 0.0,
         }
     }
 
@@ -311,13 +313,19 @@ pub fn render_export_dialog_window(app: &mut MusicBoxApp, ctx: &egui::Context) {
         return;
     }
 
+    let width = 340.0;
+    let initial_height = if app.export_panel.last_viewport_height > 0.0 {
+        app.export_panel.last_viewport_height
+    } else if app.export_panel.export_mode == ExportTargetMode::RemovableDrive {
+        300.0
+    } else {
+        210.0
+    };
+    let dialog_size = egui::vec2(width, initial_height);
+
     let parent_rect = ctx.input(|i| i.viewport().outer_rect).unwrap_or_else(|| {
         egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::vec2(960.0, 680.0))
     });
-    let dialog_size = match app.export_panel.export_mode {
-        ExportTargetMode::RemovableDrive => egui::vec2(340.0, 300.0),
-        ExportTargetMode::Directory => egui::vec2(340.0, 210.0),
-    };
     let pos = parent_rect.center() - dialog_size / 2.0;
 
     let viewport_id = egui::ViewportId::from_hash_of("export_dialog_viewport");
@@ -339,7 +347,7 @@ pub fn render_export_dialog_window(app: &mut MusicBoxApp, ctx: &egui::Context) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                 app.export_panel.focus_requested = false;
             }
-            render_export_dialog_contents(app, ctx);
+            render_export_dialog_contents(app, ctx, width);
             if !app.export_panel.is_open {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
@@ -347,9 +355,10 @@ pub fn render_export_dialog_window(app: &mut MusicBoxApp, ctx: &egui::Context) {
     );
 }
 
-pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context) {
-    egui::CentralPanel::default().show(ctx, |ui| {
-        ui.vertical(|ui| {
+pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context, width: f32) {
+    let frame = egui::Frame::central_panel(&ctx.style());
+    egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
+        let content_res = ui.vertical(|ui| {
             ui.label("Export to");
             let prev_mode = app.export_panel.export_mode;
             let mode_label = match prev_mode {
@@ -468,13 +477,14 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context)
 
                     ui.add_space(6.0);
                     ui.checkbox(&mut app.export_panel.reformat_enabled, "Reformat Media");
-                    ui.label(
-                        egui::RichText::new(
+
+                    if app.export_panel.reformat_enabled {
+                        ui.add_space(4.0);
+                        ui.colored_label(
+                            ui.visuals().warn_fg_color,
                             "Warning: all existing contents will be erased during export.",
-                        )
-                        .small()
-                        .weak(),
-                    );
+                        );
+                    }
                 }
                 ExportTargetMode::Directory => {
                     ui.label("path");
@@ -548,5 +558,16 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context)
                 }
             }
         });
+
+        let content_h = content_res.response.rect.height();
+        let margin_y = frame.total_margin().sum().y;
+        let target_h = (content_h + margin_y).ceil();
+        if (app.export_panel.last_viewport_height - target_h).abs() > 1.0 {
+            app.export_panel.last_viewport_height = target_h;
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(
+                width, target_h,
+            )));
+            ctx.request_repaint();
+        }
     });
 }

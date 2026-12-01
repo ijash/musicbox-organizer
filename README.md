@@ -69,7 +69,7 @@ All core operations are accessible via command line without a display:
 | `cargo run -- scan [dir]` | Scan directory for MP3 files and inspect ID3 tags |
 | `cargo run -- tag <file.mp3> [title] [artist]` | View or update ID3 tags directly |
 | `cargo run -- save [path]` | Save playlist project locally (`.txt`) |
-| `cargo run -- export` | Export playlist to connected USB/SD device |
+| `cargo run -- export --directory <PATH> | --output-dir <PATH>` | Export playlist to custom directory |
 | `cargo run -- export-catalog [options]` | Export print-ready catalog (PDF, TXT, RTF) |
 | `cargo run -- export-text [dir]` | Export playlist `.txt` and `.rtf` to directory |
 | `cargo run -- check-compat [dir]` | Audit directory or media drive for ASCII sort and FAT32 compliance |
@@ -122,7 +122,15 @@ git push origin v1.0.0
 
 ## Changelog
 
-### v1.0.1 (2026-11-23)
+### v1.1.0 (2026-12-02)
+
+- **Feature 012 (Custom Export Location)**:
+  - Dedicated auto-sized Export dialog window triggered from main-window `Export` button.
+  - Custom `Directory` mode: copy-only export with native OS folder picker + manual path input, persistent path with OS `Downloads/musicbox_export` fallback.
+  - Optional `Removable Drive` mode: mount-point `Browse` guard, `/music` fallback, live write-permission/source-overlap/system-root validation, theme-adaptive `Reformat Media` warning with confirmation gate.
+  - CLI support: `export --directory <PATH>` / `--output-dir <PATH>` flags.
+  - Full write-permission check, source-overlap detection, and system-root blocking.
+  - Removable drive auto-mount detection with write-permission guard before export.
 
 - **CLI Enhancements**: Added support for `--version` / `-v` flag in CLI (`musicbox --version`).
 - **Platform Stubs**: Replaced silent `Ok(())` no-ops on macOS `format_device` and `eject_device` with honest descriptive unsupported `Err` messages.
