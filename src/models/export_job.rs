@@ -2,6 +2,13 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum ExportTargetMode {
+    #[default]
+    RemovableDrive,
+    Directory,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[allow(non_camel_case_types)]
 pub enum ExportStatus {
@@ -26,6 +33,8 @@ pub struct Track {
 pub struct ExportJob {
     pub id: String,
     pub device_id: String,
+    #[serde(default)]
+    pub target_mode: ExportTargetMode,
     pub status: ExportStatus,
     pub tracks: Vec<Track>,
     pub total_bytes: u64,
@@ -41,6 +50,24 @@ pub struct ExportJob {
 impl ExportJob {
     pub fn new(
         device_id: String,
+        tracks: Vec<Track>,
+        reformat_enabled: bool,
+    ) -> Result<Self, String> {
+        Self::new_with_mode(
+            device_id,
+            ExportTargetMode::RemovableDrive,
+            tracks,
+            reformat_enabled,
+        )
+    }
+
+    pub fn new_directory(tracks: Vec<Track>) -> Result<Self, String> {
+        Self::new_with_mode(String::new(), ExportTargetMode::Directory, tracks, false)
+    }
+
+    fn new_with_mode(
+        device_id: String,
+        target_mode: ExportTargetMode,
         tracks: Vec<Track>,
         reformat_enabled: bool,
     ) -> Result<Self, String> {
@@ -61,16 +88,21 @@ impl ExportJob {
         }
 
         let total_bytes = tracks.iter().map(|t| t.file_size_bytes).sum();
+        let reformat = match target_mode {
+            ExportTargetMode::Directory => false,
+            ExportTargetMode::RemovableDrive => reformat_enabled,
+        };
 
         Ok(ExportJob {
             id: uuid::Uuid::new_v4().to_string(),
             device_id,
+            target_mode,
             status: ExportStatus::PENDING,
             tracks,
             total_bytes,
             bytes_written: 0,
             files_written: 0,
-            reformat_enabled,
+            reformat_enabled: reformat,
             reformat_confirmed: false,
             started_at: None,
             completed_at: None,

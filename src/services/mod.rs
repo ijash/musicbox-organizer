@@ -27,7 +27,10 @@ pub use catalog_theme::CatalogThemeRegistry;
 pub use compatibility::CompatibilityService;
 pub use device_manager::{DeviceManager, create_device_manager};
 pub use export_config::ExportConfigService;
-pub use export_service::ExportService;
+pub use export_service::{
+    ExportService, PathValidationStatus, resolve_device_destination, validate_export_destination,
+    validate_removable_subpath,
+};
 pub use format_service::FormatService;
 pub use id3_service::Id3Service;
 pub use naming::{

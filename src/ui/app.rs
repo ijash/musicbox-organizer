@@ -47,6 +47,9 @@ pub struct MusicBoxApp {
 
     // Visual Logo Texture
     pub logo_texture: Option<egui::TextureHandle>,
+
+    // Optional directory for loading/saving UserPreferences
+    pub preferences_dir: Option<PathBuf>,
 }
 
 pub const LOGO_PNG_BYTES: &[u8] = include_bytes!("../../assets/img/logo/png/logo_mbo_128.png");
@@ -85,15 +88,26 @@ impl Default for MusicBoxApp {
             dsp_rx: None,
             export_rx: None,
             logo_texture: None,
+            preferences_dir: None,
         }
     }
 }
 
 impl MusicBoxApp {
     pub fn new(project: ProjectFile, project_path: Option<PathBuf>) -> Self {
+        let prefs_dir = std::env::current_dir().ok();
+        let mut export_panel = ExportPanelState::default();
+        if let Some(dir) = &prefs_dir {
+            let prefs = crate::models::UserPreferences::load_from_dir(dir);
+            export_panel.export_mode = prefs.export_mode;
+            export_panel.subpath = prefs.export_device_subpath;
+            export_panel.directory_path = prefs.export_directory_path;
+        }
         let mut app = Self {
             project,
             project_path,
+            export_panel,
+            preferences_dir: prefs_dir,
             ..Default::default()
         };
         if app.project.tracks.is_empty() && app.project_path.is_none() {
@@ -320,6 +334,7 @@ impl eframe::App for MusicBoxApp {
         // Modals / Floating Windows
         crate::ui::dsp_dialog::render_dsp_dialog(self, ctx);
         crate::ui::export_catalog_dialog::render_export_catalog_dialog(self, ctx);
+        crate::ui::export_dialog::render_export_dialog_window(self, ctx);
         crate::ui::export_panel::render_export_confirm_dialog(self, ctx);
     }
 }

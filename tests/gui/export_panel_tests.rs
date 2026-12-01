@@ -145,25 +145,157 @@ fn test_export_playlist_click_opens_confirmation_full_app() {
 
     harness.run();
 
-    // Click "💾 Export Playlist" button in export panel
-    let export_btn = harness.get_by_label("💾 Export Playlist");
+    // Click "Export" button in collapsed bottom export panel -> opens dedicated Export dialog
+    let export_btn = harness.get_by_label("Export");
     assert!(!export_btn.is_disabled());
     export_btn.click();
     harness.run();
 
-    // Confirmation dialog state must be open
-    assert!(harness.state().export_panel.show_export_confirm);
+    assert!(harness.state().export_panel.is_open);
 
-    // Confirmation buttons are queryable and no export has completed yet
-    let confirm_btn = harness.get_by_label("Confirm Export");
-    assert!(!confirm_btn.is_disabled());
-    assert!(!harness.state().export_panel.is_exporting);
-
-    // Click Cancel
-    harness.get_by_label("Cancel").click();
+    // Clicking Export again while open requests viewport focus rather than duplicating
+    harness.get_all_by_label("Export").next().unwrap().click();
     harness.run();
-    assert!(!harness.state().export_panel.show_export_confirm);
-    assert!(!harness.state().export_panel.is_exporting);
+    assert!(harness.state().export_panel.is_open);
+}
+
+#[test]
+fn test_export_dialog_directory_mode_hides_device_and_reformat() {
+    use egui_kittest::kittest::Queryable;
+    use musicbox_organizer::models::ExportTargetMode;
+    use musicbox_organizer::ui::render_export_dialog_contents;
+
+    let dest_dir = tempfile::tempdir().unwrap();
+    let mut app = MusicBoxApp::default();
+    app.export_panel.is_open = true;
+    app.export_panel.export_mode = ExportTargetMode::Directory;
+    app.export_panel.directory_path = dest_dir.path().to_string_lossy().to_string();
+    app.project.tracks.push(ProjectTrack {
+        index: 0,
+        title: "Track Alpha".to_string(),
+        artist: "Artist Alpha".to_string(),
+        file_path: "/nonexistent_src/track1.mp3".to_string(),
+    });
+
+    let mut harness = Harness::builder().build_state(
+        |ctx, state: &mut MusicBoxApp| {
+            render_export_dialog_contents(state, ctx);
+        },
+        app,
+    );
+    harness.run();
+
+    assert!(harness.query_by_label("Rescan Devices").is_none());
+    assert!(harness.query_by_label("Reformat Media").is_none());
+    assert!(harness.query_by_label("Browse").is_some());
+    let export_btn = harness.get_by_label("Export");
+    assert!(!export_btn.is_disabled());
+}
+
+#[test]
+fn test_export_dialog_removable_mode_and_browse_mount_guard() {
+    use egui_kittest::kittest::Queryable;
+    use musicbox_organizer::models::ExportTargetMode;
+    use musicbox_organizer::ui::{apply_removable_browse_result, render_export_dialog_contents};
+
+    let mount_dir = tempfile::tempdir().unwrap();
+    let in_mount_sub = mount_dir.path().join("playlists");
+    std::fs::create_dir_all(&in_mount_sub).unwrap();
+    let outside_dir = tempfile::tempdir().unwrap();
+
+    let mut app = MusicBoxApp::default();
+    let dev = Device::new(
+        "/dev/sdb1".to_string(),
+        "sda0".to_string(),
+        8_000_000_000,
+        4_000_000_000,
+        FileSystem::FAT32,
+        Some(mount_dir.path().to_path_buf()),
+        true,
+        false,
+    )
+    .unwrap();
+    app.export_panel.available_devices.push(dev);
+    app.export_panel.selected_device_id = Some("/dev/sdb1".to_string());
+    app.export_panel.export_mode = ExportTargetMode::RemovableDrive;
+    app.export_panel.is_open = true;
+    app.project.tracks.push(ProjectTrack {
+        index: 0,
+        title: "Track Alpha".to_string(),
+        artist: "Artist Alpha".to_string(),
+        file_path: "/nonexistent_src/track1.mp3".to_string(),
+    });
+
+    // Valid in-mount browse updates subpath
+    apply_removable_browse_result(&mut app, Some(in_mount_sub));
+    assert_eq!(app.export_panel.subpath, "/playlists");
+    assert!(app.export_panel.path_validation_error.is_none());
+
+    // Out-of-mount browse sets error and keeps previous valid subpath
+    apply_removable_browse_result(&mut app, Some(outside_dir.path().to_path_buf()));
+    assert_eq!(app.export_panel.subpath, "/playlists");
+    assert!(app.export_panel.path_validation_error.is_some());
+
+    let mut harness = Harness::builder().build_state(
+        |ctx, state: &mut MusicBoxApp| {
+            render_export_dialog_contents(state, ctx);
+        },
+        app,
+    );
+    harness.run();
+
+    assert!(
+        harness
+            .query_by_label("Found 1 removable drive(s)")
+            .is_some()
+    );
+    assert!(harness.query_by_label("Rescan Devices").is_some());
+    assert!(harness.query_by_label("Reformat Media").is_some());
+    // Out-of-mount validation error disables Export button
+    assert!(harness.get_by_label("Export").is_disabled());
+}
+
+#[test]
+fn test_export_dialog_live_validation_disables_export_on_invalid_path() {
+    use egui_kittest::kittest::Queryable;
+    use musicbox_organizer::models::ExportTargetMode;
+    use musicbox_organizer::ui::{refresh_path_validation, render_export_dialog_contents};
+
+    let mut app = MusicBoxApp::default();
+    app.export_panel.is_open = true;
+    app.export_panel.export_mode = ExportTargetMode::RemovableDrive;
+    app.export_panel.subpath = "../escape".to_string();
+    let dev = Device::new(
+        "/dev/sdb1".to_string(),
+        "USB".to_string(),
+        8_000_000_000,
+        4_000_000_000,
+        FileSystem::FAT32,
+        Some(PathBuf::from("/tmp")),
+        true,
+        false,
+    )
+    .unwrap();
+    app.export_panel.available_devices.push(dev);
+    app.export_panel.selected_device_id = Some("/dev/sdb1".to_string());
+    app.project.tracks.push(ProjectTrack {
+        index: 0,
+        title: "Track".to_string(),
+        artist: "Artist".to_string(),
+        file_path: "/nonexistent_src/t.mp3".to_string(),
+    });
+    refresh_path_validation(&mut app);
+
+    let mut harness = Harness::builder().build_state(
+        |ctx, state: &mut MusicBoxApp| {
+            render_export_dialog_contents(state, ctx);
+        },
+        app,
+    );
+    harness.run();
+
+    assert!(harness.state().export_panel.path_validation_error.is_some());
+    assert!(harness.get_by_label("Export").is_disabled());
 }
 
 #[test]

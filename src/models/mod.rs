@@ -13,8 +13,11 @@ pub use catalog_config::{
 };
 pub use compatibility::{CompatibilityReport, DeviceProfile};
 pub use device::{Device, FileSystem};
-pub use export_job::{ExportJob, ExportStatus, Track};
-pub use preferences::{ExportFormatSelection, UserPreferences};
+pub use export_job::{ExportJob, ExportStatus, ExportTargetMode, Track};
+pub use preferences::{
+    ExportFormatSelection, UserPreferences, default_export_device_subpath,
+    default_export_directory_string,
+};
 pub use project::{PlaylistMetadata, ProjectFile, ProjectTrack};
 pub use session_state::SessionState;
 pub use track_metadata::{OrganizerTrack, TrackMetadata};

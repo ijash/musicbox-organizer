@@ -22,7 +22,9 @@ fn print_help() {
     println!(
         "  musicbox save [path]         - Save current project locally (does NOT write to USB/SD)"
     );
-    println!("  musicbox export              - Export playlist to connected USB/SD device");
+    println!(
+        "  musicbox export [--directory <PATH> | --output-dir <PATH>] - Export playlist to USB/SD or directory"
+    );
     println!("  musicbox export-text [dir]   - Export txt & rtf to playlist-text/ folder");
     println!("  musicbox export-pdf [dir]    - Export printable PDF catalog (default 10x10cm)");
     println!("  musicbox export-catalog [dir]- Export printable catalog (pdf, txt, or rtf)");
@@ -318,6 +320,94 @@ fn main() {
             }
         }
         "export" => {
+            let mut custom_dir: Option<String> = None;
+            let mut has_reformat_flag = false;
+            let mut i = 2;
+            while i < args.len() {
+                let arg = args[i].as_str();
+                if arg == "--directory" || arg == "--output-dir" {
+                    if i + 1 >= args.len() {
+                        eprintln!("Error: {} requires a <PATH> argument.", arg);
+                        std::process::exit(1);
+                    }
+                    custom_dir = Some(args[i + 1].clone());
+                    i += 2;
+                    continue;
+                } else if let Some(val) = arg.strip_prefix("--directory=") {
+                    custom_dir = Some(val.to_string());
+                } else if let Some(val) = arg.strip_prefix("--output-dir=") {
+                    custom_dir = Some(val.to_string());
+                } else if arg == "--reformat" || arg == "-r" {
+                    has_reformat_flag = true;
+                }
+                i += 1;
+            }
+
+            if let Some(dir_path) = custom_dir {
+                if has_reformat_flag {
+                    eprintln!(
+                        "Error: Reformat flags are disallowed with --directory / --output-dir."
+                    );
+                    std::process::exit(1);
+                }
+
+                if project.tracks.is_empty() {
+                    println!("Playlist is empty (0 tracks). Add tracks before exporting.");
+                    return;
+                }
+
+                let export_tracks: Vec<musicbox_organizer::models::Track> = project
+                    .tracks
+                    .iter()
+                    .filter_map(|pt| {
+                        let path = std::path::PathBuf::from(&pt.file_path);
+                        let filename = path
+                            .file_name()
+                            .map(|f| f.to_string_lossy().to_string())
+                            .unwrap_or_else(|| format!("track_{}.mp3", pt.index));
+                        let xxyy_name =
+                            musicbox_organizer::services::naming::format_export_filename_from_title(
+                                pt.index,
+                                &pt.title,
+                                &filename,
+                            )
+                            .ok()?;
+                        let file_size_bytes =
+                            std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                        Some(musicbox_organizer::models::Track {
+                            index: pt.index,
+                            source_path: path,
+                            filename,
+                            xxyy_name,
+                            file_size_bytes,
+                        })
+                    })
+                    .collect();
+
+                let mut job =
+                    match musicbox_organizer::models::ExportJob::new_directory(export_tracks) {
+                        Ok(j) => j,
+                        Err(e) => {
+                            eprintln!("Failed to create export job: {}", e);
+                            std::process::exit(1);
+                        }
+                    };
+
+                let service = ExportService::new(create_device_manager());
+                println!("Exporting tracks to '{}'...", dir_path);
+                match service.export(&mut job, Path::new(&dir_path)) {
+                    Ok(_) => {
+                        println!("Export completed successfully!");
+                        println!("Files written: {}/{}", job.files_written, job.tracks.len());
+                    }
+                    Err(e) => {
+                        eprintln!("Export failed: {}", e);
+                        std::process::exit(1);
+                    }
+                }
+                return;
+            }
+
             let manager = create_device_manager();
             let mut dialog = ExportDialog::new();
             if let Err(e) = dialog.refresh_devices(manager.as_ref()) {

@@ -67,6 +67,7 @@ mod tests {
         let mut job = ExportJob {
             id: "test-job".to_string(),
             device_id: "USB1".to_string(),
+            target_mode: crate::models::ExportTargetMode::RemovableDrive,
             tracks: vec![],
             status: ExportStatus::PENDING,
             total_bytes: 0,
@@ -92,6 +93,7 @@ mod tests {
         let mut job = ExportJob {
             id: "test-job".to_string(),
             device_id: "USB1".to_string(),
+            target_mode: crate::models::ExportTargetMode::RemovableDrive,
             tracks: vec![],
             status: ExportStatus::PENDING,
             total_bytes: 0,

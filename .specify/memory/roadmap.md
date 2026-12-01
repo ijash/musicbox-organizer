@@ -2,4 +2,4 @@
 LLM/agent do not modify except for grammars and checklist only.
 
 - [x] remove eject button and all codes related to it. because it unusable.
-- [ ] add custom location instead of moving it to removable drives. also use browse location button.
+- [x] add custom location instead of moving it to removable drives. also use browse location button. (`012-custom-export-location`)

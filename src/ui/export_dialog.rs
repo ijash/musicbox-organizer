@@ -1,7 +1,15 @@
-use crate::models::{Device, ExportJob, FileSystem, Track};
-use crate::services::{DeviceManager, ExportService};
+use crate::models::{
+    Device, ExportJob, ExportTargetMode, FileSystem, Track, UserPreferences,
+    default_export_device_subpath,
+};
+use crate::services::{
+    DeviceManager, ExportService, PathValidationStatus, resolve_device_destination,
+    validate_export_destination, validate_removable_subpath,
+};
+use crate::ui::app::MusicBoxApp;
 use crate::ui::warnings::ReformatWarningDialog;
 use std::error::Error;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Export Dialog Controller
@@ -162,4 +170,383 @@ pub fn export_text_and_rtf_summary(
         rtf: true,
     };
     service.export_playlist(dest_folder, &selection, project)
+}
+
+pub fn save_export_preferences(app: &MusicBoxApp) {
+    if let Some(dir) = &app.preferences_dir {
+        let mut prefs = UserPreferences::load_from_dir(dir);
+        prefs.export_mode = app.export_panel.export_mode;
+        prefs.export_device_subpath = app.export_panel.subpath.clone();
+        prefs.export_directory_path = app.export_panel.directory_path.clone();
+        let _ = prefs.save_to_dir(dir);
+    }
+}
+
+pub fn refresh_path_validation(app: &mut MusicBoxApp) {
+    let source_paths: Vec<PathBuf> = app
+        .project
+        .tracks
+        .iter()
+        .map(|t| PathBuf::from(&t.file_path))
+        .collect();
+    let source_refs: Vec<&Path> = source_paths.iter().map(|p| p.as_path()).collect();
+
+    match app.export_panel.export_mode {
+        ExportTargetMode::Directory => {
+            let dest = PathBuf::from(app.export_panel.directory_path.trim());
+            match validate_export_destination(&dest, &source_refs, ExportTargetMode::Directory) {
+                PathValidationStatus::Valid => app.export_panel.path_validation_error = None,
+                PathValidationStatus::Invalid(msg) => {
+                    app.export_panel.path_validation_error = Some(msg);
+                }
+            }
+        }
+        ExportTargetMode::RemovableDrive => {
+            if let Err(msg) = validate_removable_subpath(&app.export_panel.subpath) {
+                app.export_panel.path_validation_error = Some(msg);
+                return;
+            }
+            let mount_point = app
+                .export_panel
+                .selected_device_id
+                .as_ref()
+                .and_then(|id| {
+                    app.export_panel
+                        .available_devices
+                        .iter()
+                        .find(|d| &d.id == id)
+                })
+                .and_then(|d| d.mount_point.as_ref());
+
+            if let Some(mount) = mount_point {
+                match resolve_device_destination(mount, &app.export_panel.subpath) {
+                    Ok(dest) => {
+                        match validate_export_destination(
+                            &dest,
+                            &source_refs,
+                            ExportTargetMode::RemovableDrive,
+                        ) {
+                            PathValidationStatus::Valid => {
+                                app.export_panel.path_validation_error = None;
+                            }
+                            PathValidationStatus::Invalid(msg) => {
+                                app.export_panel.path_validation_error = Some(msg);
+                            }
+                        }
+                    }
+                    Err(msg) => {
+                        app.export_panel.path_validation_error = Some(msg);
+                    }
+                }
+            } else {
+                app.export_panel.path_validation_error = None;
+            }
+        }
+    }
+}
+
+/// Apply result of native folder picker in Removable Drive mode.
+/// Separated from `rfd` so headless `egui_kittest` tests can exercise both in-mount and out-of-mount paths.
+pub fn apply_removable_browse_result(app: &mut MusicBoxApp, picked: Option<PathBuf>) {
+    let Some(chosen) = picked else {
+        return;
+    };
+
+    let mount_point = app
+        .export_panel
+        .selected_device_id
+        .as_ref()
+        .and_then(|id| {
+            app.export_panel
+                .available_devices
+                .iter()
+                .find(|d| &d.id == id)
+        })
+        .and_then(|d| d.mount_point.clone());
+
+    let Some(mount) = mount_point else {
+        return;
+    };
+
+    let mount_norm = fs::canonicalize(&mount).unwrap_or_else(|_| mount.clone());
+    let chosen_norm = fs::canonicalize(&chosen).unwrap_or_else(|_| chosen.clone());
+
+    if let Ok(rel) = chosen_norm.strip_prefix(&mount_norm) {
+        let rel_str = rel.to_string_lossy().replace('\\', "/");
+        let trimmed = rel_str.trim_matches('/');
+        app.export_panel.subpath = if trimmed.is_empty() {
+            "/".to_string()
+        } else {
+            format!("/{}", trimmed)
+        };
+        app.export_panel.path_validation_error = None;
+        refresh_path_validation(app);
+        save_export_preferences(app);
+    } else {
+        if validate_removable_subpath(&app.export_panel.subpath).is_err()
+            || app.export_panel.subpath.trim().is_empty()
+        {
+            app.export_panel.subpath = default_export_device_subpath();
+        }
+        app.export_panel.path_validation_error = Some(format!(
+            "Selected folder '{}' is outside the selected drive's mount path ({})",
+            chosen.display(),
+            mount.display()
+        ));
+    }
+}
+
+/// Apply result of native folder picker in Directory mode.
+pub fn apply_directory_browse_result(app: &mut MusicBoxApp, picked: Option<PathBuf>) {
+    let Some(chosen) = picked else {
+        return;
+    };
+    app.export_panel.directory_path = chosen.to_string_lossy().to_string();
+    refresh_path_validation(app);
+    save_export_preferences(app);
+}
+
+pub fn render_export_dialog_window(app: &mut MusicBoxApp, ctx: &egui::Context) {
+    if !app.export_panel.is_open {
+        return;
+    }
+
+    let parent_rect = ctx.input(|i| i.viewport().outer_rect).unwrap_or_else(|| {
+        egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::vec2(960.0, 680.0))
+    });
+    let dialog_size = match app.export_panel.export_mode {
+        ExportTargetMode::RemovableDrive => egui::vec2(340.0, 300.0),
+        ExportTargetMode::Directory => egui::vec2(340.0, 210.0),
+    };
+    let pos = parent_rect.center() - dialog_size / 2.0;
+
+    let viewport_id = egui::ViewportId::from_hash_of("export_dialog_viewport");
+    ctx.show_viewport_immediate(
+        viewport_id,
+        egui::ViewportBuilder::default()
+            .with_title("Export")
+            .with_inner_size(dialog_size)
+            .with_position(pos)
+            .with_resizable(false)
+            .with_maximize_button(false)
+            .with_minimize_button(false),
+        |ctx, _class| {
+            if ctx.input(|i| i.viewport().close_requested()) {
+                app.export_panel.is_open = false;
+                app.export_panel.focus_requested = false;
+            }
+            if app.export_panel.focus_requested {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                app.export_panel.focus_requested = false;
+            }
+            render_export_dialog_contents(app, ctx);
+            if !app.export_panel.is_open {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        },
+    );
+}
+
+pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context) {
+    egui::CentralPanel::default().show(ctx, |ui| {
+        ui.vertical(|ui| {
+            ui.label("Export to");
+            let prev_mode = app.export_panel.export_mode;
+            let mode_label = match prev_mode {
+                ExportTargetMode::RemovableDrive => "Removable Drive",
+                ExportTargetMode::Directory => "Directory",
+            };
+            egui::ComboBox::from_id_salt("export_to_mode_combo")
+                .width(180.0)
+                .selected_text(mode_label)
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(
+                        &mut app.export_panel.export_mode,
+                        ExportTargetMode::RemovableDrive,
+                        "Removable Drive",
+                    );
+                    ui.selectable_value(
+                        &mut app.export_panel.export_mode,
+                        ExportTargetMode::Directory,
+                        "Directory",
+                    );
+                });
+
+            if app.export_panel.export_mode != prev_mode {
+                app.export_panel.path_validation_error = None;
+                refresh_path_validation(app);
+                save_export_preferences(app);
+            }
+
+            ui.add_space(6.0);
+
+            match app.export_panel.export_mode {
+                ExportTargetMode::RemovableDrive => {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "Found {} removable drive(s)",
+                            app.export_panel.available_devices.len()
+                        ))
+                        .italics(),
+                    );
+                    ui.add_space(4.0);
+
+                    ui.label("Device");
+                    let prev_dev = app.export_panel.selected_device_id.clone();
+                    ui.horizontal(|ui| {
+                        egui::ComboBox::from_id_salt("export_dialog_device_combo")
+                            .width(170.0)
+                            .selected_text(
+                                app.export_panel
+                                    .selected_device_id
+                                    .as_ref()
+                                    .and_then(|id| {
+                                        app.export_panel
+                                            .available_devices
+                                            .iter()
+                                            .find(|d| &d.id == id)
+                                    })
+                                    .map(|d| d.name.as_str())
+                                    .unwrap_or("No device selected"),
+                            )
+                            .show_ui(ui, |ui| {
+                                if app.export_panel.available_devices.is_empty() {
+                                    ui.label("No removable devices found");
+                                }
+                                for dev in &app.export_panel.available_devices {
+                                    ui.selectable_value(
+                                        &mut app.export_panel.selected_device_id,
+                                        Some(dev.id.clone()),
+                                        &dev.name,
+                                    );
+                                }
+                            });
+
+                        if ui.button("Rescan Devices").clicked() {
+                            crate::ui::export_panel::scan_devices(app);
+                            refresh_path_validation(app);
+                        }
+                    });
+                    if app.export_panel.selected_device_id != prev_dev {
+                        refresh_path_validation(app);
+                    }
+
+                    ui.add_space(4.0);
+                    ui.label("path");
+                    ui.horizontal(|ui| {
+                        let resp = ui.add(
+                            egui::TextEdit::singleline(&mut app.export_panel.subpath)
+                                .desired_width(190.0),
+                        );
+                        if resp.changed() {
+                            refresh_path_validation(app);
+                            save_export_preferences(app);
+                        }
+
+                        let has_mount = app
+                            .export_panel
+                            .selected_device_id
+                            .as_ref()
+                            .and_then(|id| {
+                                app.export_panel
+                                    .available_devices
+                                    .iter()
+                                    .find(|d| &d.id == id)
+                            })
+                            .and_then(|d| d.mount_point.as_ref())
+                            .cloned();
+
+                        if ui
+                            .add_enabled(has_mount.is_some(), egui::Button::new("Browse"))
+                            .clicked()
+                            && let Some(mount) = has_mount
+                        {
+                            let picked = rfd::FileDialog::new().set_directory(mount).pick_folder();
+                            apply_removable_browse_result(app, picked);
+                        }
+                    });
+
+                    ui.add_space(6.0);
+                    ui.checkbox(&mut app.export_panel.reformat_enabled, "Reformat Media");
+                    ui.label(
+                        egui::RichText::new(
+                            "Warning: all existing contents will be erased during export.",
+                        )
+                        .small()
+                        .weak(),
+                    );
+                }
+                ExportTargetMode::Directory => {
+                    ui.label("path");
+                    let resp = ui.add(
+                        egui::TextEdit::singleline(&mut app.export_panel.directory_path)
+                            .desired_width(ui.available_width()),
+                    );
+                    if resp.changed() {
+                        refresh_path_validation(app);
+                        save_export_preferences(app);
+                    }
+
+                    ui.add_space(4.0);
+                    if ui.button("Browse").clicked() {
+                        let start = PathBuf::from(app.export_panel.directory_path.trim());
+                        let mut dialog = rfd::FileDialog::new();
+                        if start.exists() {
+                            dialog = dialog.set_directory(start);
+                        } else if let Some(parent) = start.parent()
+                            && parent.exists()
+                        {
+                            dialog = dialog.set_directory(parent);
+                        }
+                        let picked = dialog.pick_folder();
+                        apply_directory_browse_result(app, picked);
+                    }
+                }
+            }
+
+            if let Some(err) = &app.export_panel.path_validation_error {
+                ui.add_space(4.0);
+                ui.colored_label(egui::Color32::RED, egui::RichText::new(err).small());
+            }
+
+            ui.add_space(8.0);
+
+            let can_export = !app.export_panel.is_exporting
+                && !app.project.tracks.is_empty()
+                && app.export_panel.path_validation_error.is_none()
+                && match app.export_panel.export_mode {
+                    ExportTargetMode::RemovableDrive => {
+                        app.export_panel.selected_device_id.is_some()
+                    }
+                    ExportTargetMode::Directory => true,
+                };
+
+            let export_btn = ui
+                .vertical_centered_justified(|ui| {
+                    ui.add_enabled(
+                        can_export,
+                        egui::Button::new("Export").min_size(egui::vec2(0.0, 28.0)),
+                    )
+                })
+                .inner;
+            if export_btn.clicked() {
+                match app.export_panel.export_mode {
+                    ExportTargetMode::Directory => {
+                        app.export_panel.is_open = false;
+                        crate::ui::export_panel::start_directory_export(app);
+                    }
+                    ExportTargetMode::RemovableDrive => {
+                        if app.export_panel.reformat_enabled {
+                            app.export_panel.show_export_confirm = true;
+                            app.export_panel.show_reformat_confirm = true;
+                            app.export_panel.reformat_ack_checkbox = false;
+                        } else {
+                            app.export_panel.is_open = false;
+                            crate::ui::export_panel::start_export(app);
+                        }
+                    }
+                }
+            }
+        });
+    });
 }

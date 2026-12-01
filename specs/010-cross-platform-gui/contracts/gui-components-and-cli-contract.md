@@ -37,7 +37,7 @@ All existing subcommands MUST maintain exact arguments and behaviors:
 - `musicbox tag <file> [title] [artist]`: Reads or updates ID3 tags.
 - `musicbox status`: Lists active project details and detected storage devices.
 - `musicbox save [path]`: Persists project file locally.
-- `musicbox export`: Exports playlist to connected device.
+- `musicbox export [--directory <PATH> | --output-dir <PATH>]`: Exports playlist to connected removable device, or in copy-only mode to `<PATH>` when `--directory` / `--output-dir` is provided (enforcing permission, system-root, and source-overlap guards; reformat flags disallowed).
 - `musicbox export-text [dir]`: Generates TXT and RTF playlist summaries.
 - `musicbox check-compat <dir>`: Validates audio files against primitive device constraints.
 - `musicbox help` / `--help`: Displays command usage.
@@ -54,7 +54,8 @@ All existing subcommands MUST maintain exact arguments and behaviors:
 - `src/ui/playlist_table.rs`: Central table with sortable `#`, `Export Filename`, inline-editable `Title` and `Artist`, and `Source File`.
 - `src/ui/audio_bar.rs`: Bottom audio preview dock with `▶ Play`, `⏸ Pause`, `⏹ Stop`, volume slider, and track title indicator.
 - `src/ui/dsp_dialog.rs`: Modal window for volume normalization and silence trimming with background worker thread spawning.
-- `src/ui/export_panel.rs`: Removable storage controls, device dropdown, `Scan`, `Reformat before export` with two-step confirmation, `Subpath`, and `Export Playlist to Media`.
+- `src/ui/export_panel.rs`: Collapsed bottom bar with a single `Export` trigger button (plus progress bar during active export) that opens the dedicated Export OS window.
+- `src/ui/export_dialog.rs`: Dedicated separate OS window (`export_dialog_viewport`) supporting `Removable Drive` (device dropdown, `Rescan Devices`, `path` + `Browse`, `Reformat Media` with two-step confirmation) and `Directory` (`path` + native OS `Browse`, no device/reformat controls).
 - `src/ui/footer.rs`: Status line reporting operational messages and clickable GitHub hyperlink.
 
 ### Visual Styling Contract

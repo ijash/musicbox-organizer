@@ -15,7 +15,10 @@ pub use dsp_dialog::{DspDialogState, render_dsp_dialog, render_dsp_dialog_conten
 pub use export_catalog_dialog::{
     ExportCatalogDialog, render_export_catalog_contents, render_export_catalog_dialog,
 };
-pub use export_dialog::ExportDialog;
+pub use export_dialog::{
+    ExportDialog, apply_directory_browse_result, apply_removable_browse_result,
+    refresh_path_validation, render_export_dialog_contents, render_export_dialog_window,
+};
 pub use export_panel::{
     ExportPanelState, render_export_confirm_contents, render_export_confirm_dialog,
 };

@@ -1,16 +1,27 @@
-use crate::models::Device;
-use crate::services::create_device_manager;
+use crate::models::{
+    Device, ExportTargetMode, default_export_device_subpath, default_export_directory_string,
+};
+use crate::services::{
+    PathValidationStatus, create_device_manager, resolve_device_destination,
+    validate_export_destination,
+};
 use crate::ui::ExportProgressMessage;
 use crate::ui::app::MusicBoxApp;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread;
 
 /// cite: data-model.md: ExportPanelState.selected_device_id, data-model.md: ExportPanelState.show_reformat_confirm
 #[derive(Debug, Clone)]
 pub struct ExportPanelState {
+    pub is_open: bool,
+    pub focus_requested: bool,
+    pub export_mode: ExportTargetMode,
     pub available_devices: Vec<Device>,
     pub selected_device_id: Option<String>,
     pub subpath: String,
+    pub directory_path: String,
+    pub path_validation_error: Option<String>,
     pub reformat_enabled: bool,
     pub show_export_confirm: bool,
     pub show_reformat_confirm: bool,
@@ -23,9 +34,14 @@ pub struct ExportPanelState {
 impl Default for ExportPanelState {
     fn default() -> Self {
         Self {
+            is_open: false,
+            focus_requested: false,
+            export_mode: ExportTargetMode::default(),
             available_devices: Vec::new(),
             selected_device_id: None,
-            subpath: "music".to_string(),
+            subpath: default_export_device_subpath(),
+            directory_path: default_export_directory_string(),
+            path_validation_error: None,
             reformat_enabled: false,
             show_export_confirm: false,
             show_reformat_confirm: false,
@@ -38,74 +54,21 @@ impl Default for ExportPanelState {
 }
 
 pub fn render_export_panel(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
-    // Row 1: Header & Scan
     ui.horizontal_wrapped(|ui| {
-        ui.strong("Export to Removable Media:");
-        if ui.button("🔄 Scan Devices").clicked() {
-            scan_devices(app);
-        }
-    });
-
-    // Row 2: Device Selection ComboBox (adaptive width up to 260px)
-    let combo_width = ui.available_width().min(260.0);
-    egui::ComboBox::from_id_salt("device_select_combo")
-        .width(combo_width)
-        .selected_text(
-            app.export_panel
-                .selected_device_id
-                .as_ref()
-                .and_then(|id| {
-                    app.export_panel
-                        .available_devices
-                        .iter()
-                        .find(|d| &d.id == id)
-                })
-                .map(|d| d.name.as_str())
-                .unwrap_or("No device selected"),
-        )
-        .show_ui(ui, |ui| {
-            if app.export_panel.available_devices.is_empty() {
-                ui.label("No removable devices found");
+        if ui.button("Export").clicked() {
+            if app.export_panel.is_open {
+                app.export_panel.focus_requested = true;
+            } else {
+                app.export_panel.is_open = true;
+                crate::ui::export_dialog::refresh_path_validation(app);
             }
-            for dev in &app.export_panel.available_devices {
-                ui.selectable_value(
-                    &mut app.export_panel.selected_device_id,
-                    Some(dev.id.clone()),
-                    &dev.name,
-                );
-            }
-        });
-
-    // Row 3: Subpath & Reformat Media Checkbox
-    ui.horizontal_wrapped(|ui| {
-        ui.label("Subpath:");
-        ui.add(egui::TextEdit::singleline(&mut app.export_panel.subpath).desired_width(90.0));
-        ui.checkbox(&mut app.export_panel.reformat_enabled, "Reformat Media");
-    });
-
-    // Row 4: Export Actions
-    ui.horizontal_wrapped(|ui| {
-        let export_enabled = !app.export_panel.is_exporting
-            && app.export_panel.selected_device_id.is_some()
-            && !app.project.tracks.is_empty();
-
-        if ui
-            .add_enabled(export_enabled, egui::Button::new("💾 Export Playlist"))
-            .clicked()
-        {
-            app.export_panel.show_export_confirm = true;
-            app.export_panel.show_reformat_confirm = app.export_panel.reformat_enabled;
-            app.export_panel.reformat_ack_checkbox = false;
         }
-    });
 
-    if app.export_panel.is_exporting {
-        ui.add_space(4.0);
-        ui.horizontal(|ui| {
+        if app.export_panel.is_exporting {
             ui.add(egui::ProgressBar::new(app.export_panel.export_progress).show_percentage());
             ui.label(&app.export_panel.export_status);
-        });
-    }
+        }
+    });
 }
 
 pub fn render_export_confirm_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) {
@@ -237,11 +200,13 @@ pub fn render_export_confirm_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                     if btn.clicked() {
                         app.export_panel.show_export_confirm = false;
                         app.export_panel.show_reformat_confirm = false;
+                        app.export_panel.is_open = false;
                         start_export(app);
                     }
                 } else {
                     if ui.button("Confirm Export").clicked() {
                         app.export_panel.show_export_confirm = false;
+                        app.export_panel.is_open = false;
                         start_export(app);
                     }
                 }
@@ -271,7 +236,7 @@ pub fn scan_devices(app: &mut MusicBoxApp) {
     }
 }
 
-fn start_export(app: &mut MusicBoxApp) {
+pub fn start_export(app: &mut MusicBoxApp) {
     let dev = match app.export_panel.selected_device_id.as_ref().and_then(|id| {
         app.export_panel
             .available_devices
@@ -290,11 +255,29 @@ fn start_export(app: &mut MusicBoxApp) {
         }
     };
 
-    let target_dir = if app.export_panel.subpath.trim().is_empty() {
-        mount_point
-    } else {
-        mount_point.join(&app.export_panel.subpath)
+    let target_dir = match resolve_device_destination(&mount_point, &app.export_panel.subpath) {
+        Ok(p) => p,
+        Err(e) => {
+            app.export_panel.path_validation_error = Some(e.clone());
+            app.status_message = e;
+            return;
+        }
     };
+
+    let source_paths: Vec<PathBuf> = app
+        .project
+        .tracks
+        .iter()
+        .map(|t| PathBuf::from(&t.file_path))
+        .collect();
+    let source_refs: Vec<&Path> = source_paths.iter().map(|p| p.as_path()).collect();
+    if let PathValidationStatus::Invalid(msg) =
+        validate_export_destination(&target_dir, &source_refs, ExportTargetMode::RemovableDrive)
+    {
+        app.export_panel.path_validation_error = Some(msg.clone());
+        app.status_message = msg;
+        return;
+    }
 
     let tracks = app.project.tracks.clone();
     let reformat = app.export_panel.reformat_enabled;
@@ -321,38 +304,80 @@ fn start_export(app: &mut MusicBoxApp) {
             }
         }
 
-        if !target_dir.exists()
-            && let Err(e) = std::fs::create_dir_all(&target_dir)
-        {
-            let _ = tx.send(ExportProgressMessage::Failed(format!(
-                "Create dir error: {}",
-                e
-            )));
-            return;
-        }
+        copy_tracks_to_dir(&tracks, &target_dir, &tx);
+    });
+}
 
-        let mut total_bytes = 0u64;
-        for (i, track) in tracks.iter().enumerate() {
-            let export_name = crate::ui::playlist_table::get_export_filename(track);
-            let _ = tx.send(ExportProgressMessage::Step {
-                current: i + 1,
-                total,
-                filename: export_name.clone(),
-            });
+pub fn start_directory_export(app: &mut MusicBoxApp) {
+    let target_dir = PathBuf::from(app.export_panel.directory_path.trim());
+    let source_paths: Vec<PathBuf> = app
+        .project
+        .tracks
+        .iter()
+        .map(|t| PathBuf::from(&t.file_path))
+        .collect();
+    let source_refs: Vec<&Path> = source_paths.iter().map(|p| p.as_path()).collect();
+    if let PathValidationStatus::Invalid(msg) =
+        validate_export_destination(&target_dir, &source_refs, ExportTargetMode::Directory)
+    {
+        app.export_panel.path_validation_error = Some(msg.clone());
+        app.status_message = msg;
+        return;
+    }
 
-            let dest = target_dir.join(&export_name);
-            match std::fs::copy(&track.file_path, &dest) {
-                Ok(bytes) => total_bytes += bytes,
-                Err(e) => {
-                    let _ = tx.send(ExportProgressMessage::Failed(format!(
-                        "Export error on {}: {}",
-                        track.file_path, e
-                    )));
-                    return;
-                }
+    let tracks = app.project.tracks.clone();
+    let (tx, rx) = mpsc::channel();
+    app.export_rx = Some(rx);
+    app.export_panel.is_exporting = true;
+    app.export_panel.export_progress = 0.0;
+    app.export_panel.export_status = "Preparing export...".to_string();
+
+    thread::spawn(move || {
+        let total = tracks.len();
+        let _ = tx.send(ExportProgressMessage::Started {
+            total_tracks: total,
+        });
+        copy_tracks_to_dir(&tracks, &target_dir, &tx);
+    });
+}
+
+fn copy_tracks_to_dir(
+    tracks: &[crate::models::ProjectTrack],
+    target_dir: &Path,
+    tx: &mpsc::Sender<ExportProgressMessage>,
+) {
+    let total = tracks.len();
+    if !target_dir.exists()
+        && let Err(e) = std::fs::create_dir_all(target_dir)
+    {
+        let _ = tx.send(ExportProgressMessage::Failed(format!(
+            "Create dir error: {}",
+            e
+        )));
+        return;
+    }
+
+    let mut total_bytes = 0u64;
+    for (i, track) in tracks.iter().enumerate() {
+        let export_name = crate::ui::playlist_table::get_export_filename(track);
+        let _ = tx.send(ExportProgressMessage::Step {
+            current: i + 1,
+            total,
+            filename: export_name.clone(),
+        });
+
+        let dest = target_dir.join(&export_name);
+        match std::fs::copy(&track.file_path, &dest) {
+            Ok(bytes) => total_bytes += bytes,
+            Err(e) => {
+                let _ = tx.send(ExportProgressMessage::Failed(format!(
+                    "Export error on {}: {}",
+                    track.file_path, e
+                )));
+                return;
             }
         }
+    }
 
-        let _ = tx.send(ExportProgressMessage::Finished { total_bytes });
-    });
+    let _ = tx.send(ExportProgressMessage::Finished { total_bytes });
 }
