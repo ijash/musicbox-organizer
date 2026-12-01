@@ -113,6 +113,17 @@ git push origin v1.0.0
 
 ## Changelog
 
+### v1.2.0 (2026-12-02)
+
+- **Feature 013 (Application Icon and Bottom Action Bar)**:
+  - Embed application icon in main window title bar and taskbar on Linux, macOS, and Windows.
+  - Embed `favicon.ico` in Windows executable binary during build.
+  - Package application icons in Linux (`.desktop` + PNG) and macOS (`.app` bundle `AppIcon.icns`) release archives.
+  - Remove `Export Catalog...` button from toolbar second row.
+  - Place `Export Files` and `Export Catalog` buttons side-by-side in bottom action bar (left side).
+  - Remove removable device count status label from main window footer.
+  - Bottom action bar shows credit text `Made by ijash. Github: musicbox` on right side.
+
 ### v1.1.0 (2026-12-01)
 
 - **Feature 012 (Custom Export Location)**:

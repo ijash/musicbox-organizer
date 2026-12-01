@@ -44,11 +44,6 @@ pub fn render_toolbar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
             app.dsp_dialog.is_open = true;
         }
 
-        if ui.button("📄 Export Catalog...").clicked() {
-            app.export_catalog_dialog
-                .open_with_title(Some(&app.project.metadata.name));
-        }
-
         if ui.button("📂 Open").clicked() {
             open_project_dialog(app);
         }

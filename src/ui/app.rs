@@ -52,12 +52,16 @@ pub struct MusicBoxApp {
     pub preferences_dir: Option<PathBuf>,
 }
 
-pub const LOGO_PNG_BYTES: &[u8] = include_bytes!("../../assets/img/logo/png/logo_mbo_128.png");
+use std::sync::Arc;
 
-pub fn load_app_icon() -> Option<egui::IconData> {
-    let img = image::load_from_memory(LOGO_PNG_BYTES).ok()?.to_rgba8();
+pub const LOGO_PNG_BYTES: &[u8] = include_bytes!("../../assets/img/logo/png/logo_mbo_256.png");
+
+pub fn load_app_icon() -> Arc<egui::IconData> {
+    let img = image::load_from_memory(LOGO_PNG_BYTES)
+        .expect("Failed to decode app icon PNG")
+        .to_rgba8();
     let (width, height) = img.dimensions();
-    Some(egui::IconData {
+    Arc::new(egui::IconData {
         rgba: img.into_raw(),
         width,
         height,
@@ -172,8 +176,6 @@ impl MusicBoxApp {
         crate::ui::audio_bar::render_audio_bar(self, ui);
         ui.separator();
         crate::ui::export_panel::render_export_panel(self, ui);
-        ui.separator();
-        crate::ui::footer::render_footer(self, ui);
     }
 
     pub fn poll_dsp_channel(&mut self) {
@@ -308,22 +310,43 @@ impl eframe::App for MusicBoxApp {
             ctx.request_repaint();
         }
 
-        // Top Panels: Header & Toolbar
+        // Top Panel: Header
         egui::TopBottomPanel::top("top_header_panel").show(ctx, |ui| {
             crate::ui::header::render_header(self, ui);
-            ui.separator();
+        });
+
+        // Top Panel: Toolbar
+        egui::TopBottomPanel::top("top_toolbar_panel").show(ctx, |ui| {
             crate::ui::toolbar::render_toolbar(self, ui);
         });
 
-        // Bottom Panels: Footer & Audio Bar & Export Panel
+        // Bottom Panel: Status Panel (left-aligned message + right-aligned credit)
         egui::TopBottomPanel::bottom("bottom_status_panel").show(ctx, |ui| {
             crate::ui::footer::render_footer(self, ui);
         });
 
+        // Bottom Panel: Action Bar (Export Files + Export Catalog buttons)
+        egui::TopBottomPanel::bottom("bottom_action_bar").show(ctx, |ui| {
+            ui.add_space(3.0);
+            ui.horizontal(|ui| {
+                if ui.button("📂 Export Files").clicked() {
+                    self.export_panel.is_open = true;
+                    self.export_panel.focus_requested = true;
+                    crate::ui::export_panel::scan_devices(self);
+                }
+                if ui.button("📄 Export Catalog").clicked() {
+                    self.export_catalog_dialog
+                        .open_with_title(Some(&self.project.metadata.name));
+                }
+            });
+            ui.add_space(3.0);
+        });
+
         egui::TopBottomPanel::bottom("bottom_audio_panel").show(ctx, |ui| {
             crate::ui::audio_bar::render_audio_bar(self, ui);
-            ui.separator();
-            crate::ui::export_panel::render_export_panel(self, ui);
+            if self.export_panel.is_exporting {
+                crate::ui::export_panel::render_export_panel(self, ui);
+            }
         });
 
         // Central Panel: Playlist Table
@@ -340,14 +363,12 @@ impl eframe::App for MusicBoxApp {
 }
 
 pub fn run_gui() {
-    let mut viewport = egui::ViewportBuilder::default()
-        .with_inner_size([960.0, 680.0])
+    let icon = load_app_icon();
+    let viewport = egui::ViewportBuilder::default()
+        .with_inner_size([600.0, 400.0])
         .with_min_inner_size([300.0, 400.0])
-        .with_title("MusicBox Organizer");
-
-    if let Some(icon) = load_app_icon() {
-        viewport = viewport.with_icon(icon);
-    }
+        .with_title("MusicBox Organizer")
+        .with_icon(icon);
 
     let native_options = eframe::NativeOptions {
         viewport,
