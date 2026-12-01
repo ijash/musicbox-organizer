@@ -2,7 +2,7 @@ use crate::ui::app::MusicBoxApp;
 
 /// cite: data-model.md: MusicBoxApp.dark_mode
 pub fn render_header(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         if let Some(texture) = app.get_logo_texture(ui.ctx()) {
             ui.image((texture.id(), egui::vec2(20.0, 20.0)));
         }

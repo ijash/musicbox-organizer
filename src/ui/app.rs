@@ -310,8 +310,14 @@ impl eframe::App for MusicBoxApp {
             ctx.request_repaint();
         }
 
-        let bar_frame = egui::Frame::new().inner_margin(egui::Margin::symmetric(8, 4));
-        let central_frame = egui::Frame::new().inner_margin(egui::Margin::symmetric(8, 0));
+        let style = ctx.style();
+        let bar_frame = egui::Frame::new()
+            .fill(style.visuals.panel_fill)
+            .stroke(style.visuals.widgets.noninteractive.bg_stroke)
+            .inner_margin(egui::Margin::symmetric(8, 4));
+        let central_frame = egui::Frame::new()
+            .fill(style.visuals.panel_fill)
+            .inner_margin(egui::Margin::symmetric(8, 0));
 
         // Top Panel: Header
         egui::TopBottomPanel::top("top_header_panel")
