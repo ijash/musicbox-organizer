@@ -2,14 +2,14 @@ use crate::ui::app::MusicBoxApp;
 
 /// cite: data-model.md: MusicBoxApp.dark_mode
 pub fn render_header(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         if let Some(texture) = app.get_logo_texture(ui.ctx()) {
             ui.image((texture.id(), egui::vec2(20.0, 20.0)));
         }
         ui.heading("MusicBox Organizer");
         ui.label(format!("v{}", env!("CARGO_PKG_VERSION")));
 
-        ui.add_space(8.0);
+        ui.add_space(6.0);
         let track_count = app.project.tracks.len();
         ui.label(format!(
             "{} track{}",
@@ -17,7 +17,7 @@ pub fn render_header(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
             if track_count == 1 { "" } else { "s" }
         ));
 
-        ui.add_space(8.0);
+        ui.add_space(6.0);
 
         // Undo button
         let can_undo = app.session.can_undo();
@@ -45,7 +45,7 @@ pub fn render_header(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
             app.status_message = "Redo applied".to_string();
         }
 
-        ui.add_space(8.0);
+        ui.add_space(6.0);
 
         // Theme toggle
         let theme_label = if app.dark_mode {

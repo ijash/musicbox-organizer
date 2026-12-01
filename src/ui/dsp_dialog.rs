@@ -51,6 +51,7 @@ pub fn render_dsp_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) {
     let pos = parent_rect.center() - dialog_size / 2.0;
 
     let viewport_id = egui::ViewportId::from_hash_of("dsp_dialog_viewport");
+    let icon = crate::ui::app::load_app_icon();
     ctx.show_viewport_immediate(
         viewport_id,
         egui::ViewportBuilder::default()
@@ -59,7 +60,8 @@ pub fn render_dsp_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) {
             .with_position(pos)
             .with_resizable(false)
             .with_maximize_button(false)
-            .with_minimize_button(false),
+            .with_minimize_button(false)
+            .with_icon(icon),
         |ctx, _class| {
             if ctx.input(|i| i.viewport().close_requested()) {
                 app.dsp_dialog.is_open = false;

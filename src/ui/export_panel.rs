@@ -56,20 +56,13 @@ impl Default for ExportPanelState {
 }
 
 pub fn render_export_panel(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
-    ui.horizontal_wrapped(|ui| {
-        if ui.button("Export").clicked() {
-            if app.export_panel.is_open {
-                app.export_panel.focus_requested = true;
-            } else {
-                app.export_panel.is_open = true;
-                crate::ui::export_dialog::refresh_path_validation(app);
-            }
-        }
+    if !app.export_panel.is_exporting {
+        return;
+    }
 
-        if app.export_panel.is_exporting {
-            ui.add(egui::ProgressBar::new(app.export_panel.export_progress).show_percentage());
-            ui.label(&app.export_panel.export_status);
-        }
+    ui.horizontal_wrapped(|ui| {
+        ui.add(egui::ProgressBar::new(app.export_panel.export_progress).show_percentage());
+        ui.label(&app.export_panel.export_status);
     });
 }
 
@@ -96,6 +89,7 @@ pub fn render_export_confirm_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) 
     let pos = parent_rect.center() - dialog_size / 2.0;
 
     let viewport_id = egui::ViewportId::from_hash_of("export_media_confirm_viewport");
+    let icon = crate::ui::app::load_app_icon();
     ctx.show_viewport_immediate(
         viewport_id,
         egui::ViewportBuilder::default()
@@ -104,7 +98,8 @@ pub fn render_export_confirm_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) 
             .with_position(pos)
             .with_resizable(false)
             .with_maximize_button(false)
-            .with_minimize_button(false),
+            .with_minimize_button(false)
+            .with_icon(icon),
         |ctx, _class| {
             if ctx.input(|i| i.viewport().close_requested()) {
                 app.export_panel.show_export_confirm = false;
@@ -227,10 +222,6 @@ pub fn scan_devices(app: &mut MusicBoxApp) {
             } else {
                 app.export_panel.selected_device_id = None;
             }
-            app.status_message = format!(
-                "Found {} removable device(s)",
-                app.export_panel.available_devices.len()
-            );
         }
         Err(e) => {
             app.status_message = format!("Device scan failed: {}", e);

@@ -3,9 +3,9 @@ use crate::ui::app::MusicBoxApp;
 
 /// cite: data-model.md: MusicBoxApp.preview_player, data-model.md: MusicBoxApp.playing_track_idx
 pub fn render_audio_bar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         ui.strong("Audio Preview:");
-        ui.add_space(8.0);
+        ui.add_space(6.0);
 
         let has_tracks = !app.project.tracks.is_empty();
         let target_idx = app
@@ -71,7 +71,7 @@ pub fn render_audio_bar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
             app.playing_track_idx = None;
         }
 
-        ui.add_space(16.0);
+        ui.add_space(6.0);
         // Playback Status Label
         if let Some(idx) = app.playing_track_idx {
             if let Some(track) = app.project.tracks.get(idx) {

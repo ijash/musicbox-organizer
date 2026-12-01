@@ -8,7 +8,7 @@ pub fn render_footer(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
                 egui::RichText::new("musicbox").italics(),
                 "https://github.com/ijash/musicbox-organizer",
             );
-            ui.label(egui::RichText::new("Made by Ijash. Github: ").italics());
+            ui.label(egui::RichText::new("Made by ijash. Github: ").italics());
         });
     } else {
         ui.horizontal(|ui| {
@@ -17,7 +17,7 @@ pub fn render_footer(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
                     egui::RichText::new("musicbox").italics(),
                     "https://github.com/ijash/musicbox-organizer",
                 );
-                ui.label(egui::RichText::new("Made by Ijash. Github: ").italics());
+                ui.label(egui::RichText::new("Made by ijash. Github: ").italics());
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.add(egui::Label::new(&app.status_message).truncate());
                 });
