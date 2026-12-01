@@ -25,9 +25,9 @@
 
 **Purpose**: Project initialization and dependency setup
 
-- [ ] T001 Add `toml = "0.8"` to `Cargo.toml` dependencies section
-- [ ] T002 Create `src/ui_config.toml` with all 10 TOML sections per spec requirements
-- [ ] T003 [P] Run `cargo fetch` to download `toml` crate dependencies
+- [X] T001 Add `toml = "0.8"` to `Cargo.toml` dependencies section
+- [X] T002 Create `src/ui_config.toml` with all 10 TOML sections per spec requirements
+- [X] T003 [P] Run `cargo fetch` to download `toml` crate dependencies
 
 ---
 
@@ -37,13 +37,13 @@
 
 ⚠️ CRITICAL: No user story work can begin until this phase is complete
 
-- [ ] T004 Create `src/ui/config.rs` with `UiConfig` struct and `load_config()` function per `contracts/api.md`
-- [ ] T005 [P] Implement `From<(f32, f32)>` for `egui::Vec2` in `src/ui/config.rs`
-- [ ] T006 [P] Implement `From<f32>` for `egui::Vec2` (splat) in `src/ui/config.rs`
-- [ ] T007 [P] Implement `From<(f32, f32, f32, f32)>` for `egui::Margin` in `src/ui/config.rs`
-- [ ] T008 [P] Implement `From<&str>` for `egui::Color32` (hex parsing) in `src/ui/config.rs`
-- [ ] T009 [P] Implement `From<&str>` for `egui::FontId` (size + family) in `src/ui/config.rs`
-- [ ] T010 [P] Add `UiConfig` module re-export to `src/ui/mod.rs`
+- [X] T004 Create `src/ui/config.rs` with `UiConfig` struct and `load_config()` function per `contracts/api.md`
+- [X] T005 [P] Implement `From<(f32, f32)>` for `egui::Vec2` in `src/ui/config.rs`
+- [X] T006 [P] Implement `From<f32>` for `egui::Vec2` (splat) in `src/ui/config.rs`
+- [X] T007 [P] Implement `From<(f32, f32, f32, f32)>` for `egui::Margin` in `src/ui/config.rs`
+- [X] T008 [P] Implement `From<&str>` for `egui::Color32` (hex parsing) in `src/ui/config.rs`
+- [X] T009 [P] Implement `From<&str>` for `egui::FontId` (size + family) in `src/ui/config.rs`
+- [X] T010 [P] Add `UiConfig` module re-export to `src/ui/mod.rs`
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
@@ -57,18 +57,18 @@
 
 ### Implementation for User Story 1
 
-- [ ] T011 [P] [US1] Extract window sizes (630x440, min 300x300) from `src/main.rs` → `src/ui_config.toml` [data-model.md WindowConfig]
-- [ ] T012 [P] [US1] Extract dialog sizes (360x320, 340x118, 360x520, 360x290) from export dialogs → `src/ui_config.toml` [data-model.md DialogConfig]
-- [ ] T013 [P] [US1] Extract panel margins (6.0) from `src/ui/*.rs` → `src/ui_config.toml` [data-model.md PanelConfig]
-- [ ] T014 [P] [US1] Extract spacing values (6.0, 4.0, 2.0, 8.0, 12.0, 18.0) → `src/ui_config.toml` [data-model.md SpacingConfig]
-- [ ] T015 [P] [US1] Extract font size (12.5) from `src/ui/*.rs` → `src/ui_config.toml` [data-model.md FontConfig]
-- [ ] T016 [P] [US1] Extract table row height (22.0) and column widths → `src/ui_config.toml` [data-model.md TableConfig]
-- [ ] T017 [P] [US1] Extract logo dimensions (20x20) from `src/ui/header.rs` → `src/ui_config.toml` [data-model.md LogoConfig]
-- [ ] T018 [US1] Update `src/main.rs` to use config values for window sizing [data-model.md WindowConfig fields]
-- [ ] T019 [US1] Update `src/ui/app.rs` to use config for app window dimensions [data-model.md WindowConfig fields]
-- [ ] T020 [US1] Update export dialogs to use config sizes [data-model.md DialogConfig fields]
-- [ ] T021 [US1] Update all UI panels to use config margins [data-model.md PanelConfig fields]
-- [ ] T022 [US1] Update all UI spacing to use config values [data-model.md SpacingConfig fields]
+- [X] T011 [P] [US1] Extract window sizes (630x440, min 300x300) from `src/main.rs` → `src/ui_config.toml` [data-model.md WindowConfig]
+- [X] T012 [P] [US1] Extract dialog sizes (360x320, 340x118, 360x520, 360x290) from export dialogs → `src/ui_config.toml` [data-model.md DialogConfig]
+- [X] T013 [P] [US1] Extract panel margins (6.0) from `src/ui/*.rs` → `src/ui_config.toml` [data-model.md PanelConfig]
+- [X] T014 [P] [US1] Extract spacing values (6.0, 4.0, 2.0, 8.0, 12.0, 18.0) → `src/ui_config.toml` [data-model.md SpacingConfig]
+- [X] T015 [P] [US1] Extract font size (12.5) from `src/ui/*.rs` → `src/ui_config.toml` [data-model.md FontConfig]
+- [X] T016 [P] [US1] Extract table row height (22.0) and column widths → `src/ui_config.toml` [data-model.md TableConfig]
+- [X] T017 [P] [US1] Extract logo dimensions (20x20) from `src/ui/header.rs` → `src/ui_config.toml` [data-model.md LogoConfig]
+- [X] T018 [US1] Update `src/main.rs` to use config values for window sizing [data-model.md WindowConfig fields]
+- [X] T019 [US1] Update `src/ui/app.rs` to use config for app window dimensions [data-model.md WindowConfig fields]
+- [X] T020 [US1] Update export dialogs to use config sizes [data-model.md DialogConfig fields]
+- [X] T021 [US1] Update all UI panels to use config margins [data-model.md PanelConfig fields]
+- [X] T022 [US1] Update all UI spacing to use config values [data-model.md SpacingConfig fields]
 
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 
@@ -82,14 +82,14 @@
 
 ### Implementation for User Story 2
 
-- [ ] T023 [P] [US2] Extract theme colors (dark/light bg, panel) from `src/ui/*.rs` → `src/ui_config.toml` [data-model.md ColorConfig]
-- [ ] T024 [P] [US2] Extract warning/status colors (badge, text, success, error, warning) → `src/ui_config.toml` [data-model.md ColorConfig]
-- [ ] T025 [P] [US2] Extract Unicode glyphs (📁, ➕, 🗑, ⬆, ⬇, ⚙, ▶, ⏸, ⏹, ☀, 🌙) → `src/ui_config.toml` [data-model.md SymbolConfig]
-- [ ] T026 [US2] Update toolbar buttons to use config symbols [data-model.md SymbolConfig fields]
-- [ ] T027 [US2] Update audio bar controls to use config symbols [data-model.md SymbolConfig fields]
-- [ ] T028 [US2] Update export dialogs to use config symbols [data-model.md SymbolConfig fields]
-- [ ] T029 [US2] Update all UI colors to use config values [data-model.md ColorConfig fields]
-- [ ] T030 [US2] Update font rendering to use config size and family [data-model.md FontConfig fields]
+- [X] T023 [P] [US2] Extract theme colors (dark/light bg, panel) from `src/ui/*.rs` → `src/ui_config.toml` [data-model.md ColorConfig]
+- [X] T024 [P] [US2] Extract warning/status colors (badge, text, success, error, warning) → `src/ui_config.toml` [data-model.md ColorConfig]
+- [X] T025 [P] [US2] Extract Unicode glyphs (📁, ➕, 🗑, ⬆, ⬇, ⚙, ▶, ⏸, ⏹, ☀, 🌙) → `src/ui_config.toml` [data-model.md SymbolConfig]
+- [X] T026 [US2] Update toolbar buttons to use config symbols [data-model.md SymbolConfig fields]
+- [X] T027 [US2] Update audio bar controls to use config symbols [data-model.md SymbolConfig fields]
+- [X] T028 [US2] Update export dialogs to use config symbols [data-model.md SymbolConfig fields]
+- [X] T029 [US2] Update all UI colors to use config values [data-model.md ColorConfig fields]
+- [X] T030 [US2] Update font rendering to use config size and family [data-model.md FontConfig fields]
 
 **Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
 
@@ -103,10 +103,10 @@
 
 ### Implementation for User Story 3
 
-- [ ] T031 [US3] Verify `include_str!` embedding in `src/ui/config.rs` compiles config into binary [research.md decision]
-- [ ] T032 [US3] Verify binary runs without `ui_config.toml` on disk at runtime
-- [ ] T033 [US3] Build release binary and verify size < 20 MB [spec.md SC-004]
-- [ ] T034 [US3] Run `cargo build --release` and verify single standalone executable output
+- [X] T031 [US3] Verify `include_str!` embedding in `src/ui/config.rs` compiles config into binary [research.md decision]
+- [X] T032 [US3] Verify binary runs without `ui_config.toml` on disk at runtime
+- [X] T033 [US3] Build release binary and verify size < 20 MB [spec.md SC-004]
+- [X] T034 [US3] Run `cargo build --release` and verify single standalone executable output
 
 **Checkpoint**: All user stories should now be independently functional
 
@@ -116,12 +116,12 @@
 
 **Purpose**: Improvements affecting multiple user stories
 
-- [ ] T035 [P] Add unit tests for `UiConfig` parsing in `tests/unit/ui_config_tests.rs`
-- [ ] T036 [P] Add GUI tests for UI rendering consistency via `egui_kittest`
-- [ ] T037 Run full test suite: `cargo test --workspace`
-- [ ] T038 Run clippy: `cargo clippy --workspace -- -D warnings`
-- [ ] T039 Run formatter: `cargo fmt --all -- --check`
-- [ ] T040 Execute quickstart.md validation scenarios
+- [X] T035 [P] Add unit tests for `UiConfig` parsing in `tests/unit/ui_config_tests.rs`
+- [X] T036 [P] Add GUI tests for UI rendering consistency via `egui_kittest`
+- [X] T037 Run full test suite: `cargo test --workspace`
+- [X] T038 Run clippy: `cargo clippy --workspace -- -D warnings`
+- [X] T039 Run formatter: `cargo fmt --all -- --check`
+- [X] T040 Execute quickstart.md validation scenarios
 
 ---
 
