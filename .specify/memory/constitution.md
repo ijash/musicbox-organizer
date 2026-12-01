@@ -1,8 +1,7 @@
 <!-- SYNC IMPACT REPORT
-Version: 1.8.0 → 1.9.0 (Minor amendment for Removable Media destructive export confirmation gates and clean unbracketed XXYY filename prefix format)
+Version: 1.9.0 → 1.10.0 (Minor amendment for ASD-STE100 Documentation & Stateless Spec Workflow)
 Modified Principles:
-- III. User-Centric Simplicity → III. User-Centric Simplicity & Destructive Safety (mandated dedicated separate confirmation dialog window before Removable Media Export, with high-visibility warning and second confirmation gate when Reformat Media is checked)
-- IX. Device Compatibility & Lexicographic Sorting → IX. Device Compatibility & Naming (updated mandatory export filename prefix from `[XXYY-filename.mp3]` to `XXYY-filename.mp3` without square brackets for primitive FAT32/USB/SD audio players)
+- Added Principle X: ASD-STE100 Documentation & Stateless Spec Workflow (ASD-STE100 for all specs, no .deja/ usage)
 Modified Sections: None
 Added Sections: None
 Removed Sections: None
@@ -43,6 +42,9 @@ Don't Repeat Yourself: shared logic extracted into reusable functions/modules. K
 ### IX. Device Compatibility & Naming
 Exported playlists MUST be compatible with primitive audio devices (portable speakers, car head units, microcontrollers, SD card readers) that use lexicographical (ASCII/alphabetical) sorting. Mandatory file naming convention is `XXYY-<slug>.mp3` (no square brackets, e.g., `AAAA-song.mp3`, `AAAB-song.mp3`), where `<slug>` prioritizes the track's ID3 Title (lowercased, spaces and unsafe characters converted to `_`, collapsed/trimmed, e.g., `"File Name"` → `AABA-file_name.mp3`), falling back to the sanitized original filename stem if ID3 Title is empty, for clean sorting and reliable compatibility across primitive FAT32/USB/SD audio players using byte-order ASCII sort. No unicode edge cases. Files on USB/SD card must play in sequence on any device without renumbering or custom sort algorithms.
 
+### X. ASD-STE100 Documentation & Stateless Spec Workflow
+All specification artifacts MUST be written in ASD-STE100 (Simplified Technical English). This includes: spec.md, plan.md, tasks.md, research.md, data-model.md, checklists, contracts, roadmap entries (.specify/memory/roadmap.md), and user-facing documentation (README.md, changelogs). Use short, clear sentences in the active voice with approved words and consistent terminology. **No Deja Usage**: Calling `speckit-deja-vu-recall` or reading, writing, or referencing `.deja/` in any workflow phase is strictly forbidden. Agents must rely solely on repository files and the constitution for context.
+
 ## Technical Constraints
 
 **Tech Stack**: Single pure-Rust cross-platform GUI using `eframe`/`egui` with `rfd` for native platform file dialogs. Core logic in Rust. No Electron, WebView, or web technologies in shipped binary.
@@ -73,5 +75,5 @@ Constitution is law. Violations caught in code review and PR testing gates. Amen
 
 **Git Governance**: All commits agent-created using Conventional Commits v1.0.0 format per principle VI. No manual commits allowed. Agent creates dedicated branches (`<type>/<kebab-case-slug>`) branched off `Development`. Direct commits to `Development` or `main` are prohibited. Commits include `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` trailer. Agent auto-commits on the dedicated work branch when features complete (pass tests + acceptance criteria) without requiring explicit instruction. Agents MUST NOT merge into `Development` or `main` without explicit user instruction. PRs reviewed before merge. No merging without passing CI tests.
 
-**Version**: 1.9.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-11-22
+**Version**: 1.10.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-12-01
 
