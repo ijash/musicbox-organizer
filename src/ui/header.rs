@@ -9,7 +9,7 @@ pub fn render_header(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
         ui.heading("MusicBox Organizer");
         ui.label(format!("v{}", env!("CARGO_PKG_VERSION")));
 
-        ui.add_space(8.0);
+        ui.add_space(6.0);
         let track_count = app.project.tracks.len();
         ui.label(format!(
             "{} track{}",
@@ -17,7 +17,7 @@ pub fn render_header(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
             if track_count == 1 { "" } else { "s" }
         ));
 
-        ui.add_space(8.0);
+        ui.add_space(6.0);
 
         // Undo button
         let can_undo = app.session.can_undo();
@@ -45,7 +45,7 @@ pub fn render_header(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
             app.status_message = "Redo applied".to_string();
         }
 
-        ui.add_space(8.0);
+        ui.add_space(6.0);
 
         // Theme toggle
         let theme_label = if app.dark_mode {
