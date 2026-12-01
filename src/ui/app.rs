@@ -341,7 +341,7 @@ impl eframe::App for MusicBoxApp {
 
 pub fn run_gui() {
     let mut viewport = egui::ViewportBuilder::default()
-        .with_inner_size([960.0, 680.0])
+        .with_inner_size([600.0, 400.0])
         .with_min_inner_size([300.0, 400.0])
         .with_title("MusicBox Organizer");
 
