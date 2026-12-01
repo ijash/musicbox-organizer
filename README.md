@@ -111,15 +111,6 @@ git push origin v1.0.0
 3. **Offline-First & Portable**: No network calls, runs from any directory, leaves zero temporary files behind.
 4. **Device Compatibility**: Clean unbracketed `XXYY-<slug>.mp3` sequence guarantees exact playback order on primitive FAT32/USB/SD audio players.
 
-## Roadmap & Feature Plan
-
-- [x] **v0.1.0**: Core playlist ordering, ID3 editing, removable media export, and undo/redo.
-- [x] **v0.2.0**: Native audio preview player and non-blocking batch Audio DSP processing.
-- [x] **v0.3.0**: Pure-Rust cross-platform GUI migration (`eframe`/`egui`), headless `egui_kittest` testing, and multi-OS CI/CD release pipeline.
-- [x] **v1.0.0**: Unified Printable Catalog Exporter (PDF/TXT/RTF), exact Roboto glyph layout, 1-click table editing, and production polish.
-- [ ] **Future**: Custom export path templates (e.g., `/{Artist}/{Album}/`).
-- [ ] **Future**: FLAC to MP3 on-the-fly transcoding during export.
-
 ## Changelog
 
 ### v1.1.0 (2026-12-01)
