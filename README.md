@@ -4,114 +4,49 @@
 
 # MusicBox Organizer
 
-Lightweight, portable desktop MP3 playlist manager and ID3 tag editor designed for portable audio devices and players.
+Make playlists, edit song details, and export music for your player.
 
 ## Overview
 
-![Musicbox Organizer](./assets/img/screenshot/musicbox-screenshot-overview-linux.png "Overview of Musicbox Organizer App")
-Primitive audio hardware (car head units, portable USB/SD players, microcontrollers, and portable speakers) sorts audio files strictly by raw ASCII byte order rather than smart numerical or metadata sorting.
+![MusicBox Organizer app](./assets/img/screenshot/musicbox-screenshot-overview-linux.png "MusicBox Organizer")
 
-MusicBox Organizer guarantees exact sequential playback on any target player by prepending a clean 4-letter base-26 prefix with a sanitized title slug (`XXYY-<sanitized_id3_title>.mp3`, e.g., `AAAA-first_song.mp3` through `ZZZZ-last_song.mp3`).
+Some simple players sort songs by file name. When you export, MusicBox adds a letter code to each name so songs play in playlist order. For example: `AAAA-first_song.mp3`.
 
 ## Key Features
 
-- **Pure-Rust Cross-Platform GUI**: Built with `eframe`/`egui` and native `rfd` file dialogs; runs identically on Linux, Windows, and macOS. Standalone binary ceiling `< 20 MB` (~12 MB actual).
-- **1-Click Inline Metadata Editing**: Single click to select rows and instantly edit Title and Artist inline with auto-focus and full keyboard navigation (`Enter` commits, `Escape` cancels).
-- **Audio Preview**: In-app playback preview with direct track switching (`▶ Play`, `⏸ Pause`, `⏹ Stop`) without needing to click Stop first.
-- **Native 1-Pass Audio DSP**: Leading/trailing silence trimming (~20 ms RMS window, 50 ms safety padding) and EBU R128 volume normalization (-14 LUFS target, true-peak limiter) executed in a single loss-free encode pass with zero FFmpeg dependencies and atomic file replacement.
-- **Unified Printable Catalog Exporter**: Exports print-ready PDF catalogs with exact OpenType `cmap`+`hmtx` glyph advance measurement, proportional header scaling, coupled divider metrics, and automatic inter-column gap distribution (flush to margin, zero dead space). Includes presets (10×10 cm card, 12×12 cm CD sleeve, A6, A5, A4, or custom down to 1×1 cm), dashed cut guidelines (`0.75 pt`), and JSON themes, alongside Plain Text (`.txt`) and Rich Text (`.rtf`).
-- **Safe Removable Media Export**: Dedicated confirmation child viewport showing target device, mount path, and track count. Selecting "Reformat Media" enforces a high-visibility warning and acknowledgment checkbox before executing FAT32/exFAT formatting.
-- **Separation of Concerns**: Saving a project (`.txt`) stores playlist order locally without altering source media; Export Media copies and renames tracks directly to the target device.
-- **Undo / Redo**: 10-step bounded history for edits, reordering, and track management.
-- **Headless GUI Testing**: Cross-platform verification via `egui_kittest` under standard `cargo test` with zero display server / `xvfb-run` requirements.
-- **Device Compatibility Audit**: Programmatically verifies filenames and directory trees against ASCII sorting rules and FAT32 path length limits (`check-compat`).
+- Add songs from a folder or select MP3 files.
+- Edit song titles and artists. Undo or redo changes.
+- Preview songs, trim silence, and even out volume.
+- Export copies to a folder or USB/SD drive. Your original songs stay in place.
+- The app asks you to confirm before it formats (erases) a drive.
+- Make printable catalogs in PDF, TXT, or RTF format.
+- Use the app offline on Linux, Windows, and Apple silicon Macs.
 
-## Download & Quick Start
+## Download and start
 
-Pre-compiled standalone executables are available on the [Latest GitHub Release](https://github.com/ijash/musicbox-organizer/releases/latest).
+Download the package for your computer from the [latest release](https://github.com/ijash/musicbox-organizer/releases/latest).
 
 [![GitHub Release](https://img.shields.io/github/v/release/ijash/musicbox-organizer?style=flat-square)](https://github.com/ijash/musicbox-organizer/releases/latest)
 
-| Operating System | Package Archive | Quick Start Steps |
-|---|---|---|
-| **Linux (x86_64)** | `musicbox-linux-x86_64.tar.gz` | Extract, `chmod +x musicbox`, run `./musicbox` |
-| **Windows (x86_64)** | `musicbox-windows-x86_64.zip` | Extract and run `musicbox.exe` |
-| **macOS (Apple Silicon ARM64)** | `musicbox-macos-arm64.tar.gz` | Extract, `chmod +x musicbox`, run `./musicbox` |
+- **Linux (64-bit):** Download `musicbox-linux-x86_64.tar.gz`. Extract it. Open Terminal in the extracted folder and run `./bin/musicbox`.
+- **Windows (64-bit):** Download `musicbox-windows-x86_64.zip`. Extract it and open `musicbox.exe`.
+- **Mac (Apple silicon):** Download `musicbox-macos-arm64.tar.gz`. Extract it and open `MusicBoxOrganizer.app`.
 
-Verify archive integrity:
-```bash
-sha256sum -c SHA256SUMS.txt
-```
+To start, click **Scan Folder...** or **Add MP3**. Add songs and set their order. Then click **Export Files**.
 
-## Building from Source
+## What is next?
 
-### Prerequisites
-
-- **Rust**: 2024 edition (`rustc 1.92+`)
-- **Linux**: `libasound2-dev`, `libdbus-1-dev`
-- **Windows / macOS**: Standard Rust toolchain (no external library dependencies)
-
-### Run GUI
-
-```bash
-cargo run
-# or
-cargo run -- gui
-```
-
-### CLI Commands
-
-All core operations are accessible via command line without a display:
-
-| Command | Description |
-|---|---|
-| `cargo run -- status` | Show active project and connected removable devices |
-| `cargo run -- scan [dir]` | Scan directory for MP3 files and inspect ID3 tags |
-| `cargo run -- tag <file.mp3> [title] [artist]` | View or update ID3 tags directly |
-| `cargo run -- save [path]` | Save playlist project locally (`.txt`) |
-| `cargo run -- export --directory <PATH> | --output-dir <PATH>` | Export playlist to custom directory |
-| `cargo run -- export-catalog [options]` | Export print-ready catalog (PDF, TXT, RTF) |
-| `cargo run -- export-text [dir]` | Export playlist `.txt` and `.rtf` to directory |
-| `cargo run -- check-compat [dir]` | Audit directory or media drive for ASCII sort and FAT32 compliance |
-
-### Build Release Binary
-
-```bash
-cargo build --release
-```
-
-Binary location: `target/release/musicbox` (`< 20 MB` ceiling, ~12 MB actual).
-
-## Testing
-
-Run unit, integration, and headless GUI tests:
-
-```bash
-cargo test --all-targets
-```
-
-## Creating a Release
-
-Releases are fully automated via GitHub Actions (`.github/workflows/release.yml`). The cross-platform matrix compiles binaries for Linux, Windows, and macOS, runs headless GUI test suites, validates the `< 20 MB` binary size ceiling, computes `SHA256SUMS.txt`, and publishes a GitHub Release.
-
-To cut an official release:
-
-```bash
-# 1. Create an annotated git tag
-git tag -a v1.0.0 -m "Release v1.0.0"
-
-# 2. Push the tag to GitHub
-git push origin v1.0.0
-```
-
-## Core Principles
-
-1. **Lightweight First**: Single standalone executable (< 20 MB ceiling, ~12 MB actual). No Electron, WebView, or external runtime dependencies.
-2. **Cross-Platform Native**: Single pure-Rust `eframe`/`egui` + `rfd` codebase compiled natively for Linux, Windows, and macOS.
-3. **Offline-First & Portable**: No network calls, runs from any directory, leaves zero temporary files behind.
-4. **Device Compatibility**: Clean unbracketed `XXYY-<slug>.mp3` sequence guarantees exact playback order on primitive FAT32/USB/SD audio players.
+No future work is listed yet.
 
 ## Changelog
+
+<details>
+<summary>Release history</summary>
+
+### Documentation update (2026-12-05)
+
+- Shortened the overview and start steps for new users.
+- Kept the full release history in this box.
 
 ### v1.3.0 (2026-12-05)
 
@@ -211,6 +146,8 @@ git push origin v1.0.0
 - GTK3 native desktop GUI with independent dark/light themes.
 - Application icon branding assets added under `assets/img/logo/`.
 
+</details>
+
 ## License
 
-Distributed under the GNU General Public License v2.0 (GPL-2.0). See [LICENSE](LICENSE) for more information.
+This app uses the GNU General Public License v2. See [LICENSE](LICENSE).
