@@ -53,6 +53,10 @@ pub struct PanelConfig {
     pub default_margin: f32,
     pub horizontal_margin: f32,
     pub vertical_margin: f32,
+    pub bar_panel_horizontal_margin: f32,
+    pub bar_panel_vertical_margin: f32,
+    pub central_panel_horizontal_margin: f32,
+    pub central_panel_vertical_margin: f32,
 }
 
 /// Global and group spacing parameters
@@ -109,6 +113,8 @@ pub struct SymbolConfig {
     pub remove_track: String,
     pub move_up: String,
     pub move_down: String,
+    pub undo: String,
+    pub redo: String,
     pub audio_tools: String,
     pub open_folder: String,
     pub save: String,
@@ -141,7 +147,7 @@ pub struct ColorConfig {
 /// Panics if the embedded `ui_config.toml` file fails to parse
 pub fn load_config() -> &'static UiConfig {
     static UI_CONFIG: LazyLock<UiConfig> = LazyLock::new(|| {
-        let content = include_str!("../ui_config.toml");
+        let content = include_str!("../config/ui_config.toml");
         toml::from_str(content).expect("Failed to parse ui_config.toml")
     });
     &UI_CONFIG
@@ -217,8 +223,8 @@ impl PanelConfig {
     pub fn to_margin(&self) -> egui::Margin {
         // symmetric(h, v) sets left+right=h, top+bottom=v
         // Convert f32 to i8 by rounding
-        let h = (self.default_margin * 2.0) as i8;
-        let v = (self.default_margin * 2.0) as i8;
+        let h = self.default_margin as i8;
+        let v = self.default_margin as i8;
         egui::Margin::symmetric(h, v)
     }
 
@@ -226,8 +232,26 @@ impl PanelConfig {
     pub fn to_margin_hv(&self) -> egui::Margin {
         // symmetric(h, v) sets left+right=h, top+bottom=v
         // Convert f32 to i8 by rounding
-        let h = (self.horizontal_margin * 2.0) as i8;
-        let v = (self.vertical_margin * 2.0) as i8;
+        let h = self.horizontal_margin as i8;
+        let v = self.vertical_margin as i8;
+        egui::Margin::symmetric(h, v)
+    }
+
+    /// Convert panel config to egui::Margin for bar panels (egui 0.31 uses i8)
+    pub fn to_margin_bar(&self) -> egui::Margin {
+        // symmetric(h, v) sets left+right=h, top+bottom=v
+        // Convert f32 to i8 by rounding
+        let h = self.bar_panel_horizontal_margin as i8;
+        let v = self.bar_panel_vertical_margin as i8;
+        egui::Margin::symmetric(h, v)
+    }
+
+    /// Convert panel config to egui::Margin for central panels (egui 0.31 uses i8)
+    pub fn to_margin_central(&self) -> egui::Margin {
+        // symmetric(h, v) sets left+right=h, top+bottom=v
+        // Convert f32 to i8 by rounding
+        let h = self.central_panel_horizontal_margin as i8;
+        let v = self.central_panel_vertical_margin as i8;
         egui::Margin::symmetric(h, v)
     }
 }
@@ -359,5 +383,19 @@ impl LogoConfig {
     /// Convert logo config to egui::Vec2
     pub fn to_vec2(&self) -> egui::Vec2 {
         egui::Vec2::new(self.width, self.height)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_load_config_includes_undo_redo_symbols() {
+        let cfg = load_config();
+        assert!(!cfg.symbol.undo.is_empty());
+        assert!(!cfg.symbol.redo.is_empty());
+        assert_ne!(cfg.symbol.undo, cfg.symbol.move_up);
+        assert_ne!(cfg.symbol.redo, cfg.symbol.move_down);
     }
 }

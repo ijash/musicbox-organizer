@@ -50,7 +50,7 @@ All existing subcommands MUST maintain exact arguments and behaviors:
 - `src/ui/mod.rs`: Module declarations and public `MusicBoxApp` exports.
 - `src/ui/app.rs`: Implements `eframe::App` with `update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame)`.
 - `src/ui/header.rs`: Renders top panel with title, track counter, `⮌ Undo`, `⮎ Redo`, and `🌙 Dark` / `☀ Light` theme toggle.
-- `src/ui/toolbar.rs`: Compact action bar with `📁 Scan Folder...`, `➕ Add MP3`, `🗑 Remove`, `⬆ Up`, `⬇ Down`, `⚙ Audio Tools...`, `Save`, `Open`.
+- `src/ui/toolbar.rs`: Compact action bar with `📁 Scan Folder...`, `➕ Add MP3`, `🗑 Remove`, `⬆ Up`, `⬇ Down`, `🔊 Audio tools`, `Save`, `Open`.
 - `src/ui/playlist_table.rs`: Central table with sortable `#`, `Export Filename`, inline-editable `Title` and `Artist`, and `Source File`.
 - `src/ui/audio_bar.rs`: Bottom audio preview dock with `▶ Play`, `⏸ Pause`, `⏹ Stop`, volume slider, and track title indicator.
 - `src/ui/dsp_dialog.rs`: Modal window for volume normalization and silence trimming with background worker thread spawning.

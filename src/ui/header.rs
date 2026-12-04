@@ -26,7 +26,7 @@ pub fn render_header(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
         if ui
             .add_enabled(
                 can_undo,
-                egui::Button::new(format!("{} Undo", config.symbol.move_up)),
+                egui::Button::new(format!("{} Undo", config.symbol.undo)),
             )
             .clicked()
             && let Some(state) = app.session.undo_project(app.project.clone())
@@ -42,7 +42,7 @@ pub fn render_header(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
         if ui
             .add_enabled(
                 can_redo,
-                egui::Button::new(format!("{} Redo", config.symbol.move_down)),
+                egui::Button::new(format!("{} Redo", config.symbol.redo)),
             )
             .clicked()
             && let Some(state) = app.session.redo_project(app.project.clone())

@@ -58,7 +58,7 @@ pub fn render_toolbar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
         }
 
         if ui
-            .button(format!("{} Audio Tools...", config.symbol.audio_tools))
+            .button(format!("{} Audio tools", config.symbol.audio_tools))
             .clicked()
         {
             app.dsp_dialog.is_open = true;

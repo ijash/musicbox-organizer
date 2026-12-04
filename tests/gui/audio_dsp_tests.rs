@@ -181,7 +181,7 @@ fn test_dsp_dialog_toolbar_button_opens_and_cancel_closes_full_app() {
     harness.run();
     assert!(!harness.state().dsp_dialog.is_open);
 
-    harness.get_by_label("⚙ Audio Tools...").click();
+    harness.get_by_label("⚙ Audio tools").click();
     harness.step();
     assert!(harness.state().dsp_dialog.is_open);
 

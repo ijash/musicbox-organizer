@@ -2,9 +2,9 @@
 # ---------------------------------------------------------
 [window]
 # Initial window width in pixels when the app launches
-initial_width = 630.0
+initial_width = 635.0
 # Initial window height in pixels when the app launches
-initial_height = 440.0
+initial_height = 400.0
 # Minimum allowed window width in pixels
 min_width = 300.0
 # Minimum allowed window height in pixels
@@ -40,23 +40,31 @@ dsp_dialog_height_processing = 320.0
 # ---------------------------------------------------
 [panel]
 # Default margin applied to all sides of panels
-default_margin = 6.0
+default_margin = 2.0
 # Horizontal margin value for panels
-horizontal_margin = 6.0
+horizontal_margin = 2.0
 # Vertical margin value for panels
-vertical_margin = 6.0
+vertical_margin = 2.0
+# Horizontal margin for bar panels (header, toolbar, audio bar, export panel, footer, action bar)
+bar_panel_horizontal_margin = 8
+# Vertical margin for bar panels (header, toolbar, audio bar, export panel, footer, action bar)
+bar_panel_vertical_margin = 4
+# Horizontal margin for central panel (playlist table)
+central_panel_horizontal_margin = 8
+# Vertical margin for central panel (playlist table)
+central_panel_vertical_margin = 0
 
 # Spacing Configuration - Global and group spacing values
 # --------------------------------------------------------
 [spacing]
 # Horizontal spacing between UI items
-item_spacing_x = 6.0
+item_spacing_x = 4.0
 # Vertical spacing between UI items
-item_spacing_y = 4.0
+item_spacing_y = 3.0
 # Horizontal padding within widgets
-padding_x = 6.0
+padding_x = 3.0
 # Vertical padding within widgets
-padding_y = 3.0
+padding_y = 4.0
 # Horizontal spacing between UI groups
 group_spacing = 8.0
 # Vertical spacing after logo area
@@ -82,7 +90,7 @@ height = 28.0
 # -------------------------------------------------------
 [table]
 # Fixed row height in pixels
-row_height = 22.0
+row_height = 18.0
 # Track number column width in pixels
 track_column_width = 32.0
 # Export filename column initial width in pixels
@@ -102,11 +110,11 @@ cell_spacing_y = 0.0
 # ---------------------------------------------
 [logo]
 # Logo display width in pixels
-width = 20.0
+width = 32.0
 # Logo display height in pixels
-height = 20.0
+height = 32.0
 # Logo asset path relative to project root
-asset_path = "../../assets/img/logo/png/logo_mbo_256.png"
+asset_path = "../../assets/img/logo/png/logo_mbo_128.png"
 
 # Symbol Configuration - Unicode glyph definitions for UI elements
 # -----------------------------------------------------------------
@@ -114,15 +122,19 @@ asset_path = "../../assets/img/logo/png/logo_mbo_256.png"
 # Open folder button glyph
 folder_open = "📁"
 # Add track button glyph
-add_track = "➕"
+add_track = "+"
 # Remove track button glyph
-remove_track = "🗑"
+remove_track = "×"
 # Move up button glyph
 move_up = "⬆"
 # Move down button glyph
 move_down = "⬇"
+# Undo button glyph
+undo = "⟲"
+# Redo button glyph
+redo = "⟳"
 # Audio tools button glyph
-audio_tools = "⚙"
+audio_tools = "🔊"
 # Open project button glyph
 open_folder = "📂"
 # Save project button glyph
@@ -134,7 +146,7 @@ pause = "⏸"
 # Stop button glyph
 stop = "⏹"
 # Warning indicator glyph
-warning = "⚠"
+warning = "!"
 # Light theme toggle glyph
 theme_light = "☀"
 # Dark theme toggle glyph

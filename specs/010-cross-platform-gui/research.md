@@ -95,7 +95,7 @@
     - Remove: `🗑 Remove`
     - Up: `⬆ Up`
     - Down: `⬇ Down`
-    - Audio Tools: `⚙ Audio Tools...`
+    - Audio Tools: `⚙ Audio tools`
     - Export Text: `📄 Export Text/RTF...`
     - Play: `▶ Play`
     - Pause: `⏸ Pause`

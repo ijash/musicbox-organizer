@@ -1,7 +1,7 @@
 <!-- SYNC IMPACT REPORT
 Version: 1.9.0 → 1.10.0 (Minor amendment for ASD-STE100 Documentation & Stateless Spec Workflow)
 Modified Principles:
-- Added Principle X: ASD-STE100 Documentation & Stateless Spec Workflow (ASD-STE100 for all specs, no .deja/ usage)
+- Added Principle X: ASD-STE100 Documentation & Stateless Spec Workflow (ASD-STE100 for all specs, stateless repo-only context)
 Modified Sections: None
 Added Sections: None
 Removed Sections: None
@@ -43,7 +43,7 @@ Don't Repeat Yourself: shared logic extracted into reusable functions/modules. K
 Exported playlists MUST be compatible with primitive audio devices (portable speakers, car head units, microcontrollers, SD card readers) that use lexicographical (ASCII/alphabetical) sorting. Mandatory file naming convention is `XXYY-<slug>.mp3` (no square brackets, e.g., `AAAA-song.mp3`, `AAAB-song.mp3`), where `<slug>` prioritizes the track's ID3 Title (lowercased, spaces and unsafe characters converted to `_`, collapsed/trimmed, e.g., `"File Name"` → `AABA-file_name.mp3`), falling back to the sanitized original filename stem if ID3 Title is empty, for clean sorting and reliable compatibility across primitive FAT32/USB/SD audio players using byte-order ASCII sort. No unicode edge cases. Files on USB/SD card must play in sequence on any device without renumbering or custom sort algorithms.
 
 ### X. ASD-STE100 Documentation & Stateless Spec Workflow
-All specification artifacts MUST be written in ASD-STE100 (Simplified Technical English). This includes: spec.md, plan.md, tasks.md, research.md, data-model.md, checklists, contracts, roadmap entries (.specify/memory/roadmap.md), and user-facing documentation (README.md, changelogs). Use short, clear sentences in the active voice with approved words and consistent terminology. **No Deja Usage**: Calling `speckit-deja-vu-recall` or reading, writing, or referencing `.deja/` in any workflow phase is strictly forbidden. Agents must rely solely on repository files and the constitution for context.
+All specification artifacts MUST be written in ASD-STE100 (Simplified Technical English). This includes: spec.md, plan.md, tasks.md, research.md, data-model.md, checklists, contracts, roadmap entries (.specify/memory/roadmap.md), and user-facing documentation (README.md, changelogs). Use short, clear sentences in the active voice with approved words and consistent terminology. Agents must rely solely on repository files and the constitution for context.
 
 ## Technical Constraints
 
