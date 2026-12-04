@@ -61,7 +61,23 @@ jobs:
 
       - name: Package Linux release archive
         if: matrix.os == 'ubuntu-latest'
-        run: tar -czvf musicbox-linux-x86_64.tar.gz -C target/release musicbox
+        run: |
+          mkdir -p linux-package/bin
+          mkdir -p linux-package/share/icons
+          mkdir -p linux-package/share/applications
+          cp target/release/musicbox linux-package/bin/
+          cp assets/img/logo/png/logo_mbo_256.png linux-package/share/icons/musicbox-organizer.png
+          cat > linux-package/share/applications/musicbox-organizer.desktop << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=MusicBox Organizer
+          Comment=Simple MP3 playlist organizer with ID3 editing for portable audio devices
+          Exec=musicbox
+          Icon=musicbox-organizer
+          Terminal=false
+          Categories=Audio;AudioVideo;Music;
+          EOF
+          tar -czvf musicbox-linux-x86_64.tar.gz -C linux-package .
 
       # Windows: Tests, Release build, ZIP packaging
       - name: Run Windows tests
@@ -87,7 +103,40 @@ jobs:
 
       - name: Package macOS release archive
         if: matrix.os == 'macos-latest'
-        run: tar -czvf musicbox-macos-arm64.tar.gz -C target/release musicbox
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          mkdir -p MusicBoxOrganizer.app/Contents/MacOS
+          mkdir -p MusicBoxOrganizer.app/Contents/Resources
+          cp target/release/musicbox MusicBoxOrganizer.app/Contents/MacOS/musicbox-organizer
+          chmod +x MusicBoxOrganizer.app/Contents/MacOS/musicbox-organizer
+          sips -s format icns assets/img/logo/png/logo_mbo_256.png --out MusicBoxOrganizer.app/Contents/Resources/AppIcon.icns
+          cat > MusicBoxOrganizer.app/Contents/Info.plist << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleExecutable</key>
+              <string>musicbox-organizer</string>
+              <key>CFBundleIconFile</key>
+              <string>AppIcon</string>
+              <key>CFBundleIdentifier</key>
+              <string>com.ijash.musicbox-organizer</string>
+              <key>CFBundleName</key>
+              <string>MusicBox Organizer</string>
+              <key>CFBundlePackageType</key>
+              <string>APPL</string>
+              <key>CFBundleShortVersionString</key>
+              <string>${VERSION}</string>
+              <key>CFBundleVersion</key>
+              <string>${VERSION}</string>
+              <key>LSMinimumSystemVersion</key>
+              <string>10.13</string>
+              <key>NSHighResolutionCapable</key>
+              <true/>
+          </dict>
+          </plist>
+          EOF
+          tar -czvf musicbox-macos-arm64.tar.gz MusicBoxOrganizer.app
 
       - name: Upload platform build artifact
         uses: actions/upload-artifact@v4

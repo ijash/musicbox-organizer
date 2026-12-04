@@ -6,6 +6,7 @@ use crate::services::{
     CatalogExportService, CatalogLayoutSolver, CatalogThemeRegistry, track_index_to_xxyy,
 };
 use crate::ui::app::MusicBoxApp;
+use crate::ui::config;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone)]
@@ -109,21 +110,23 @@ pub fn render_export_catalog_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) 
         return;
     }
 
+    let config = config::load_config();
     let initial_height = if app.export_catalog_dialog.last_viewport_height > 100.0 {
         app.export_catalog_dialog.last_viewport_height
     } else if app.export_catalog_dialog.config.format == CatalogFormat::Pdf {
-        520.0
+        config.dialog.export_catalog_dialog_height_pdf
     } else {
-        290.0
+        config.dialog.export_catalog_dialog_height_text
     };
-    let dialog_size = egui::vec2(360.0, initial_height);
+    let dialog_size = egui::Vec2::new(config.dialog.export_catalog_dialog_width, initial_height);
 
     let parent_rect = ctx.input(|i| i.viewport().outer_rect).unwrap_or_else(|| {
-        egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::vec2(960.0, 680.0))
+        egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::Vec2::new(960.0, 680.0))
     });
     let pos = parent_rect.center() - dialog_size / 2.0;
 
     let viewport_id = egui::ViewportId::from_hash_of("export_catalog_viewport");
+    let icon = crate::ui::app::load_app_icon();
     ctx.show_viewport_immediate(
         viewport_id,
         egui::ViewportBuilder::default()
@@ -132,7 +135,8 @@ pub fn render_export_catalog_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) 
             .with_position(pos)
             .with_resizable(false)
             .with_maximize_button(false)
-            .with_minimize_button(false),
+            .with_minimize_button(false)
+            .with_icon(icon),
         |ctx, _class| {
             if ctx.input(|i| i.viewport().close_requested()) {
                 app.export_catalog_dialog.close();
@@ -146,6 +150,7 @@ pub fn render_export_catalog_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) 
 }
 
 pub fn render_export_catalog_contents(app: &mut MusicBoxApp, ctx: &egui::Context) {
+    let config = config::load_config();
     egui::CentralPanel::default().show(ctx, |ui| {
         let content_res = ui.vertical(|ui| {
             ui.label(format!(
@@ -153,7 +158,7 @@ pub fn render_export_catalog_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                 app.project.metadata.name,
                 app.project.tracks.len()
             ));
-            ui.add_space(6.0);
+            ui.add_space(config.spacing.logo_spacing);
 
             // 1. Format Selection
             ui.group(|ui| {
@@ -178,7 +183,7 @@ pub fn render_export_catalog_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                 });
             });
 
-            ui.add_space(4.0);
+            ui.add_space(config.spacing.item_spacing_y);
 
             // 2. Universal Field Toggles
             ui.group(|ui| {
@@ -215,7 +220,7 @@ pub fn render_export_catalog_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                 }
             });
 
-            ui.add_space(4.0);
+            ui.add_space(config.spacing.item_spacing_y);
 
             // 3. PDF Page Sizing & Themes (Only for PDF format)
             if app.export_catalog_dialog.config.format == CatalogFormat::Pdf {
@@ -347,7 +352,7 @@ pub fn render_export_catalog_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                     }
                 });
 
-                ui.add_space(4.0);
+                ui.add_space(config.spacing.item_spacing_y);
 
                 // 4. Live Layout Summary & Warning (T019)
                 let track_count = app.project.tracks.len();
@@ -381,7 +386,7 @@ pub fn render_export_catalog_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                     ));
 
                     if layout.readability_warning {
-                        ui.add_space(2.0);
+                        ui.add_space(config.spacing.padding_y);
                         ui.colored_label(
                             egui::Color32::RED,
                             "⚠ Warning: Calculated font size is < 5.0 pt. Text may be illegible when printed.",
@@ -392,11 +397,11 @@ pub fn render_export_catalog_contents(app: &mut MusicBoxApp, ctx: &egui::Context
 
             // Error message display
             if let Some(err) = &app.export_catalog_dialog.error_message {
-                ui.add_space(4.0);
+                ui.add_space(config.spacing.item_spacing_y);
                 ui.colored_label(egui::Color32::RED, err);
             }
 
-            ui.add_space(6.0);
+            ui.add_space(config.spacing.logo_spacing);
 
             // Action Buttons
             ui.horizontal(|ui| {
@@ -413,7 +418,7 @@ pub fn render_export_catalog_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                     app.export_catalog_dialog.close();
                 }
             });
-            ui.add_space(4.0);
+            ui.add_space(config.spacing.item_spacing_y);
         });
 
         let content_h = content_res.response.rect.height();

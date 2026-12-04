@@ -1,6 +1,6 @@
 use egui_kittest::Harness;
 use musicbox_organizer::models::ProjectTrack;
-use musicbox_organizer::ui::MusicBoxApp;
+use musicbox_organizer::ui::{MusicBoxApp, load_config};
 
 #[test]
 fn test_playlist_empty_state_and_table_render() {
@@ -119,7 +119,9 @@ fn test_toolbar_track_removal_and_move_sync_playing_index() {
     // 1. Remove track 0 (above playing track) -> playing track moves from 1 to 0
     harness.state_mut().selected_track_indices.insert(0);
     harness.run();
-    harness.get_by_label("🗑 Remove").click();
+    let config = load_config();
+    let remove_label = format!("{} Remove", config.symbol.remove_track);
+    harness.get_by_label(&remove_label).click();
     harness.run();
 
     assert_eq!(harness.state().project.tracks.len(), 2);
@@ -144,7 +146,7 @@ fn test_toolbar_track_removal_and_move_sync_playing_index() {
     assert_eq!(harness.state().playing_track_idx, Some(0));
 
     // 4. Select track 0 (playing track) and remove -> playback stopped, playing_track_idx cleared
-    harness.get_by_label("🗑 Remove").click();
+    harness.get_by_label(&remove_label).click();
     harness.run();
 
     assert_eq!(harness.state().project.tracks.len(), 1);

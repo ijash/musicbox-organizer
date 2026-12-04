@@ -99,5 +99,5 @@ Launch the desktop interface to manually inspect visuals, themes, and audio play
 4. **Inline Edit**: Double-click or click into "Title" or "Artist" cell; edit text; verify table updates immediately.
 5. **Reorder & Undo**: Select a row; click `⬇ Down`; track swaps position; click `⮌ Undo`; track reverts position.
 6. **Audio Preview**: Select a track; click `▶ Play`; verify preview status label updates and audio plays; click `⏹ Stop`.
-7. **Audio DSP Dialog**: Select a track; click `⚙ Audio Tools...`; toggle Normalize and Trim; click `Cancel` or `Apply`.
+7. **Audio DSP Dialog**: Select a track; click `⚙ Audio tools`; toggle Normalize and Trim; click `Cancel` or `Apply`.
 8. **Export Panel**: Navigate to removable media section; click `Scan`; verify detected storage drives (or clean empty state).

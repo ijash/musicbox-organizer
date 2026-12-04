@@ -1,11 +1,13 @@
 use crate::services::AudioPreviewPlayer;
 use crate::ui::app::MusicBoxApp;
+use crate::ui::config;
 
 /// cite: data-model.md: MusicBoxApp.preview_player, data-model.md: MusicBoxApp.playing_track_idx
 pub fn render_audio_bar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
-    ui.horizontal_wrapped(|ui| {
+    let config = config::load_config();
+    ui.horizontal(|ui| {
         ui.strong("Audio Preview:");
-        ui.add_space(8.0);
+        ui.add_space(config.spacing.logo_spacing);
 
         let has_tracks = !app.project.tracks.is_empty();
         let target_idx = app
@@ -32,7 +34,10 @@ pub fn render_audio_bar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
         let play_btn_enabled =
             target_idx.is_some() && (!is_playing || is_paused || is_different_track);
         if ui
-            .add_enabled(play_btn_enabled, egui::Button::new("▶ Play"))
+            .add_enabled(
+                play_btn_enabled,
+                egui::Button::new(format!("{} Play", config.symbol.play)),
+            )
             .clicked()
             && let Some(idx) = target_idx
         {
@@ -47,7 +52,10 @@ pub fn render_audio_bar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
                 .map(|p| p.is_paused())
                 .unwrap_or(false);
         if ui
-            .add_enabled(pause_btn_enabled, egui::Button::new("⏸ Pause"))
+            .add_enabled(
+                pause_btn_enabled,
+                egui::Button::new(format!("{} Pause", config.symbol.pause)),
+            )
             .clicked()
             && let Some(player) = &mut app.preview_player
         {
@@ -62,7 +70,10 @@ pub fn render_audio_bar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
                 .map(|p| p.is_paused())
                 .unwrap_or(false);
         if ui
-            .add_enabled(stop_btn_enabled, egui::Button::new("⏹ Stop"))
+            .add_enabled(
+                stop_btn_enabled,
+                egui::Button::new(format!("{} Stop", config.symbol.stop)),
+            )
             .clicked()
         {
             if let Some(player) = &mut app.preview_player {
@@ -71,7 +82,7 @@ pub fn render_audio_bar(app: &mut MusicBoxApp, ui: &mut egui::Ui) {
             app.playing_track_idx = None;
         }
 
-        ui.add_space(16.0);
+        ui.add_space(config.spacing.logo_spacing);
         // Playback Status Label
         if let Some(idx) = app.playing_track_idx {
             if let Some(track) = app.project.tracks.get(idx) {

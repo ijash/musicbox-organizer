@@ -1,5 +1,6 @@
 pub mod app;
 pub mod audio_bar;
+pub mod config;
 pub mod dsp_dialog;
 pub mod export_catalog_dialog;
 pub mod export_dialog;
@@ -11,11 +12,15 @@ pub mod toolbar;
 pub mod warnings;
 
 pub use app::{MusicBoxApp, TableColumn, run_gui};
+pub use config::load_config;
 pub use dsp_dialog::{DspDialogState, render_dsp_dialog, render_dsp_dialog_contents};
 pub use export_catalog_dialog::{
     ExportCatalogDialog, render_export_catalog_contents, render_export_catalog_dialog,
 };
-pub use export_dialog::ExportDialog;
+pub use export_dialog::{
+    ExportDialog, apply_directory_browse_result, apply_removable_browse_result,
+    refresh_path_validation, render_export_dialog_contents, render_export_dialog_window,
+};
 pub use export_panel::{
     ExportPanelState, render_export_confirm_contents, render_export_confirm_dialog,
 };

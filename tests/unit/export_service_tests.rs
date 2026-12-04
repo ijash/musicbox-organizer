@@ -45,10 +45,6 @@ impl DeviceManager for MockDeviceManager {
     ) -> Result<(), Box<dyn Error>> {
         Ok(())
     }
-
-    fn eject_device(&self, _device_id: &str) -> Result<(), Box<dyn Error>> {
-        Ok(())
-    }
 }
 
 #[test]
@@ -134,4 +130,78 @@ fn test_reformat_requires_confirmed_flag() {
     let res2 = format_service.format_device(&mut job, FileSystem::FAT32);
     assert!(res2.is_ok());
     assert_eq!(job.status, ExportStatus::IN_PROGRESS);
+}
+
+#[test]
+fn test_validate_export_destination_and_subpath_guards() {
+    use musicbox_organizer::models::ExportTargetMode;
+    use musicbox_organizer::services::{
+        PathValidationStatus, resolve_device_destination, validate_export_destination,
+        validate_removable_subpath,
+    };
+
+    let src_dir = tempdir().unwrap();
+    let src_file = src_dir.path().join("track.mp3");
+    File::create(&src_file).unwrap().write_all(b"mp3").unwrap();
+    let dest_dir = tempdir().unwrap();
+
+    // 1. Valid writable directory & non-existent child of writable parent
+    assert_eq!(
+        validate_export_destination(
+            dest_dir.path(),
+            &[src_file.as_path()],
+            ExportTargetMode::Directory
+        ),
+        PathValidationStatus::Valid
+    );
+    let nested = dest_dir.path().join("musicbox_export");
+    assert_eq!(
+        validate_export_destination(&nested, &[src_file.as_path()], ExportTargetMode::Directory),
+        PathValidationStatus::Valid
+    );
+
+    // 2. Source-directory overlap blocked
+    assert!(matches!(
+        validate_export_destination(
+            src_dir.path(),
+            &[src_file.as_path()],
+            ExportTargetMode::Directory
+        ),
+        PathValidationStatus::Invalid(_)
+    ));
+
+    // 3. System root blocked
+    let sys_root = if cfg!(windows) {
+        PathBuf::from("C:\\")
+    } else {
+        PathBuf::from("/")
+    };
+    assert!(matches!(
+        validate_export_destination(&sys_root, &[], ExportTargetMode::Directory),
+        PathValidationStatus::Invalid(_)
+    ));
+
+    // 4. Read-only directory blocked
+    let ro_dir = tempdir().unwrap();
+    let mut perms = std::fs::metadata(ro_dir.path()).unwrap().permissions();
+    perms.set_readonly(true);
+    std::fs::set_permissions(ro_dir.path(), perms).unwrap();
+    let ro_res = validate_export_destination(
+        ro_dir.path(),
+        &[src_file.as_path()],
+        ExportTargetMode::Directory,
+    );
+    let mut perms_restore = std::fs::metadata(ro_dir.path()).unwrap().permissions();
+    #[allow(clippy::permissions_set_readonly_false)]
+    perms_restore.set_readonly(false);
+    let _ = std::fs::set_permissions(ro_dir.path(), perms_restore);
+    assert!(matches!(ro_res, PathValidationStatus::Invalid(_)));
+
+    // 5. Removable subpath '..' traversal blocked and leading '/' stripped
+    assert!(validate_removable_subpath("../escape").is_err());
+    assert!(validate_removable_subpath("music/../etc").is_err());
+    assert_eq!(
+        resolve_device_destination(dest_dir.path(), "/music").unwrap(),
+        dest_dir.path().join("music")
+    );
 }
