@@ -56,6 +56,18 @@ fn normalize_for_compare(path: &Path) -> PathBuf {
 
 fn is_system_root_path(path: &Path) -> bool {
     let norm = normalize_for_compare(path);
+
+    #[cfg(windows)]
+    {
+        let mut components = norm.components();
+        if matches!(components.next(), Some(Component::Prefix(_)))
+            && matches!(components.next(), Some(Component::RootDir))
+            && components.next().is_none()
+        {
+            return true;
+        }
+    }
+
     let raw = norm.to_string_lossy().replace('\\', "/");
     let lower = raw.trim_end_matches('/').to_lowercase();
 
