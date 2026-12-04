@@ -1,0 +1,177 @@
+# Window Configuration - Main application window sizing
+# ---------------------------------------------------------
+[window]
+# Initial window width in pixels when the app launches
+initial_width = 635.0
+# Initial window height in pixels when the app launches
+initial_height = 400.0
+# Minimum allowed window width in pixels
+min_width = 300.0
+# Minimum allowed window height in pixels
+min_height = 300.0
+
+# Dialog Configuration - Modal and child dialog sizing
+# -----------------------------------------------------
+[dialog]
+# Export dialog width in pixels
+export_dialog_width = 340.0
+# Export dialog height in pixels
+export_dialog_height = 118.0
+# Export confirmation dialog width in pixels
+export_confirm_dialog_width = 360.0
+# Export confirmation dialog height in pixels (normal mode)
+export_confirm_dialog_height_normal = 210.0
+# Export confirmation dialog height in pixels (reformat mode)
+export_confirm_dialog_height_reformat = 210.0
+# Export catalog dialog base width in pixels
+export_catalog_dialog_width = 360.0
+# Export catalog dialog initial height in pixels (PDF format)
+export_catalog_dialog_height_pdf = 520.0
+# Export catalog dialog initial height in pixels (text format)
+export_catalog_dialog_height_text = 290.0
+# DSP dialog base width in pixels
+dsp_dialog_width = 360.0
+# DSP dialog height in pixels (normal state)
+dsp_dialog_height_normal = 270.0
+# DSP dialog height in pixels (processing or error state)
+dsp_dialog_height_processing = 320.0
+
+# Panel Configuration - UI panel margins and padding
+# ---------------------------------------------------
+[panel]
+# Default margin applied to all sides of panels
+default_margin = 2.0
+# Horizontal margin value for panels
+horizontal_margin = 2.0
+# Vertical margin value for panels
+vertical_margin = 2.0
+# Horizontal margin for bar panels (header, toolbar, audio bar, export panel, footer, action bar)
+bar_panel_horizontal_margin = 8
+# Vertical margin for bar panels (header, toolbar, audio bar, export panel, footer, action bar)
+bar_panel_vertical_margin = 4
+# Horizontal margin for central panel (playlist table)
+central_panel_horizontal_margin = 8
+# Vertical margin for central panel (playlist table)
+central_panel_vertical_margin = 0
+
+# Spacing Configuration - Global and group spacing values
+# --------------------------------------------------------
+[spacing]
+# Horizontal spacing between UI items
+item_spacing_x = 4.0
+# Vertical spacing between UI items
+item_spacing_y = 3.0
+# Horizontal padding within widgets
+padding_x = 3.0
+# Vertical padding within widgets
+padding_y = 4.0
+# Horizontal spacing between UI groups
+group_spacing = 8.0
+# Vertical spacing after logo area
+logo_spacing = 6.0
+# Additional spacing for export catalog content
+export_catalog_content_spacing = 4.0
+
+# Font Configuration - Text rendering parameters
+# -----------------------------------------------
+[font]
+# Default font size in points
+default_size = 12.5
+# Font family name (egui font family: Proportional or Monospace)
+family = "Proportional"
+
+# Button Configuration - Button appearance parameters
+# ----------------------------------------------------
+[button]
+# Fixed button height in pixels
+height = 28.0
+
+# Table Configuration - Playlist table layout parameters
+# -------------------------------------------------------
+[table]
+# Fixed row height in pixels
+row_height = 18.0
+# Track number column width in pixels
+track_column_width = 32.0
+# Export filename column initial width in pixels
+filename_column_width = 190.0
+# Title column initial width in pixels
+title_column_width = 180.0
+# Artist column initial width in pixels
+artist_column_width = 95.0
+# Source file column minimum width in pixels
+source_file_column_min_width = 120.0
+# Horizontal cell spacing
+cell_spacing_x = 0.0
+# Vertical cell spacing
+cell_spacing_y = 0.0
+
+# Logo Configuration - Logo display parameters
+# ---------------------------------------------
+[logo]
+# Logo display width in pixels
+width = 32.0
+# Logo display height in pixels
+height = 32.0
+# Logo asset path relative to project root
+asset_path = "../../assets/img/logo/png/logo_mbo_128.png"
+
+# Symbol Configuration - Unicode glyph definitions for UI elements
+# -----------------------------------------------------------------
+[symbol]
+# Open folder button glyph
+folder_open = "📁"
+# Add track button glyph
+add_track = "+"
+# Remove track button glyph
+remove_track = "×"
+# Move up button glyph
+move_up = "⬆"
+# Move down button glyph
+move_down = "⬇"
+# Undo button glyph
+undo = "⟲"
+# Redo button glyph
+redo = "⟳"
+# Audio tools button glyph
+audio_tools = "🔊"
+# Open project button glyph
+open_folder = "📂"
+# Save project button glyph
+save = "💾"
+# Play button glyph
+play = "▶"
+# Pause button glyph
+pause = "⏸"
+# Stop button glyph
+stop = "⏹"
+# Warning indicator glyph
+warning = "!"
+# Light theme toggle glyph
+theme_light = "☀"
+# Dark theme toggle glyph
+theme_dark = "🌙"
+# Header title placeholder text
+header_placeholder = "Playlist Catalog"
+
+# Color Configuration - Theme and UI color definitions (hex format)
+# ------------------------------------------------------------------
+[color]
+# Dark theme background color (hex: #RRGGBBAA or #RRGGBB)
+dark_bg = "#1e1e1e"
+# Dark theme panel color (hex: #RRGGBBAA or #RRGGBB)
+dark_panel = "#2b2b2b"
+# Light theme background color (hex: #RRGGBBAA or #RRGGBB)
+light_bg = "#f0f0f0"
+# Light theme panel color (hex: #RRGGBBAA or #RRGGBB)
+light_panel = "#e0e0e0"
+# Warning badge background color (hex: #RRGGBBAA or #RRGGBB)
+warning_badge = "#ff6b6b"
+# Warning text color (hex: #RRGGBBAA or #RRGGBB)
+warning_text = "#ff6b6b"
+# Success status color (hex: #RRGGBBAA or #RRGGBB)
+status_success = "#4ecdc4"
+# Error status color (hex: #RRGGBBAA or #RRGGBB)
+status_error = "#ff6b6b"
+# Warning status color (hex: #RRGGBBAA or #RRGGBB)
+status_warning = "#ffd93d"

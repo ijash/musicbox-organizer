@@ -18,7 +18,7 @@ Toolbar and audio bar icons rendered via `src/ui/icons.rs` are rendered with bla
 ## Reproduction
 
 1. Launch application in Dark Mode or toggle theme via `☀ Theme: Dark`.
-2. Inspect toolbar buttons (`Scan Folder...`, `Add MP3`, `Remove`, `Up`, `Down`, `Audio Tools...`, `Save`, `Open`, `Export Text/RTF...`) and audio bar buttons (`Play`, `Pause`, `Stop`).
+2. Inspect toolbar buttons (`Scan Folder...`, `Add MP3`, `Remove`, `Up`, `Down`, `Audio tools`, `Save`, `Open`, `Export Text/RTF...`) and audio bar buttons (`Play`, `Pause`, `Stop`).
 3. Observe that SVG icons are rendered pitch black (`#000000`) on dark gray button backgrounds (`#2c313a`), providing insufficient contrast (~1.1:1 ratio).
 4. Observe button height and padding: standard GTK styling consumes excessive vertical spacing (>34px height) instead of compact layout (~24px min-height with 2px 6px padding).
 

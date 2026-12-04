@@ -7,6 +7,7 @@ use crate::services::{
     validate_export_destination, validate_removable_subpath,
 };
 use crate::ui::app::MusicBoxApp;
+use crate::ui::config;
 use crate::ui::warnings::ReformatWarningDialog;
 use std::error::Error;
 use std::fs;
@@ -313,15 +314,16 @@ pub fn render_export_dialog_window(app: &mut MusicBoxApp, ctx: &egui::Context) {
         return;
     }
 
-    let width = 340.0;
+    let config = config::load_config();
+    let width = config.dialog.export_dialog_width;
     let initial_height = if app.export_panel.last_viewport_height > 0.0 {
         app.export_panel.last_viewport_height
     } else if app.export_panel.export_mode == ExportTargetMode::RemovableDrive {
         300.0
     } else {
-        210.0
+        config.dialog.export_confirm_dialog_height_normal
     };
-    let dialog_size = egui::vec2(width, initial_height);
+    let dialog_size = egui::Vec2::new(width, initial_height);
 
     let parent_rect = ctx.input(|i| i.viewport().outer_rect).unwrap_or_else(|| {
         egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::vec2(960.0, 680.0))
@@ -358,6 +360,7 @@ pub fn render_export_dialog_window(app: &mut MusicBoxApp, ctx: &egui::Context) {
 }
 
 pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context, width: f32) {
+    let config = config::load_config();
     let frame = egui::Frame::central_panel(&ctx.style());
     egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
         let content_res = ui.vertical(|ui| {
@@ -389,7 +392,7 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context,
                 save_export_preferences(app);
             }
 
-            ui.add_space(6.0);
+            ui.add_space(config.spacing.logo_spacing);
 
             match app.export_panel.export_mode {
                 ExportTargetMode::RemovableDrive => {
@@ -400,7 +403,7 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context,
                         ))
                         .italics(),
                     );
-                    ui.add_space(4.0);
+                    ui.add_space(config.spacing.item_spacing_y);
 
                     ui.label("Device");
                     let prev_dev = app.export_panel.selected_device_id.clone();
@@ -442,7 +445,7 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context,
                         refresh_path_validation(app);
                     }
 
-                    ui.add_space(4.0);
+                    ui.add_space(config.spacing.item_spacing_y);
                     ui.label("path");
                     ui.horizontal(|ui| {
                         let resp = ui.add(
@@ -477,11 +480,11 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context,
                         }
                     });
 
-                    ui.add_space(6.0);
+                    ui.add_space(config.spacing.logo_spacing);
                     ui.checkbox(&mut app.export_panel.reformat_enabled, "Reformat Media");
 
                     if app.export_panel.reformat_enabled {
-                        ui.add_space(4.0);
+                        ui.add_space(config.spacing.item_spacing_y);
                         ui.colored_label(
                             ui.visuals().warn_fg_color,
                             "Warning: all existing contents will be erased during export.",
@@ -499,7 +502,7 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context,
                         save_export_preferences(app);
                     }
 
-                    ui.add_space(4.0);
+                    ui.add_space(config.spacing.item_spacing_y);
                     if ui.button("Browse").clicked() {
                         let start = PathBuf::from(app.export_panel.directory_path.trim());
                         let mut dialog = rfd::FileDialog::new();
@@ -517,11 +520,11 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context,
             }
 
             if let Some(err) = &app.export_panel.path_validation_error {
-                ui.add_space(4.0);
+                ui.add_space(config.spacing.item_spacing_y);
                 ui.colored_label(egui::Color32::RED, egui::RichText::new(err).small());
             }
 
-            ui.add_space(8.0);
+            ui.add_space(config.spacing.group_spacing);
 
             let can_export = !app.export_panel.is_exporting
                 && !app.project.tracks.is_empty()
@@ -537,7 +540,7 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context,
                 .vertical_centered_justified(|ui| {
                     ui.add_enabled(
                         can_export,
-                        egui::Button::new("Export").min_size(egui::vec2(0.0, 28.0)),
+                        egui::Button::new("Export").min_size(egui::vec2(0.0, config.button.height)),
                     )
                 })
                 .inner;

@@ -49,7 +49,7 @@ Users organizing audio playlists want to preview audio playback directly within 
 
 1. **Given** an audio track in the playlist, **When** the user selects it and clicks "Play" in the audio preview bar, **Then** audio playback commences and the preview status displays the active track name.
 2. **Given** an active preview playback, **When** the user clicks "Pause" or "Stop", **Then** playback pauses or halts immediately.
-3. **Given** selected playlist tracks, **When** the user clicks "Audio Tools...", **Then** a modal dialog opens presenting configurable toggles and numeric inputs for Volume Normalization (default -14.0 dB) and Silence Trimming (default -45.0 dB).
+3. **Given** selected playlist tracks, **When** the user clicks "Audio tools", **Then** a modal dialog opens presenting configurable toggles and numeric inputs for Volume Normalization (default -14.0 dB) and Silence Trimming (default -45.0 dB).
 4. **Given** the Audio Tools dialog with configured parameters, **When** the user confirms processing, **Then** active playback of any processed track stops, audio processing executes on a background thread with live progress updates, and the user interface remains responsive at 60 FPS without freezing.
 5. **Given** completed audio processing, **When** the background task finishes, **Then** the dialog closes, updated tracks reflect their new state, and status reporting confirms successful batch processing.
 

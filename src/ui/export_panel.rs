@@ -7,6 +7,7 @@ use crate::services::{
 };
 use crate::ui::ExportProgressMessage;
 use crate::ui::app::MusicBoxApp;
+use crate::ui::config;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread;
@@ -79,12 +80,13 @@ pub fn render_export_confirm_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) 
     };
 
     let parent_rect = ctx.input(|i| i.viewport().outer_rect).unwrap_or_else(|| {
-        egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::vec2(960.0, 680.0))
+        egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::Vec2::new(960.0, 680.0))
     });
+    let config = config::load_config();
     let dialog_size = if is_reformat {
-        egui::vec2(360.0, 210.0)
+        config.dialog.to_vec2_confirm_normal()
     } else {
-        egui::vec2(340.0, 118.0)
+        config.dialog.to_vec2()
     };
     let pos = parent_rect.center() - dialog_size / 2.0;
 
@@ -114,6 +116,7 @@ pub fn render_export_confirm_dialog(app: &mut MusicBoxApp, ctx: &egui::Context) 
 }
 
 pub fn render_export_confirm_contents(app: &mut MusicBoxApp, ctx: &egui::Context) {
+    let config = config::load_config();
     let (dev_name, mount_path) = match app.export_panel.selected_device_id.as_ref().and_then(|id| {
         app.export_panel
             .available_devices
@@ -140,7 +143,7 @@ pub fn render_export_confirm_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                     egui::Color32::RED,
                     egui::RichText::new("⚠️ DESTRUCTIVE ACTION WARNING").strong(),
                 );
-                ui.add_space(2.0);
+                ui.add_space(config.spacing.padding_y);
                 ui.colored_label(
                     egui::Color32::RED,
                     egui::RichText::new(format!(
@@ -149,7 +152,7 @@ pub fn render_export_confirm_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                     ))
                     .small(),
                 );
-                ui.add_space(4.0);
+                ui.add_space(config.spacing.item_spacing_y);
             }
 
             ui.group(|ui| {
@@ -162,7 +165,7 @@ pub fn render_export_confirm_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                 ));
             });
 
-            ui.add_space(4.0);
+            ui.add_space(config.spacing.item_spacing_y);
 
             if is_reformat {
                 ui.checkbox(
@@ -171,7 +174,7 @@ pub fn render_export_confirm_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                         .color(egui::Color32::RED)
                         .strong(),
                 );
-                ui.add_space(6.0);
+                ui.add_space(config.spacing.logo_spacing);
             }
 
             ui.horizontal(|ui| {
@@ -189,7 +192,7 @@ pub fn render_export_confirm_contents(app: &mut MusicBoxApp, ctx: &egui::Context
                                 .color(egui::Color32::WHITE),
                         )
                         .fill(if can_reformat {
-                            egui::Color32::from_rgb(180, 40, 40)
+                            config.color.status_error()
                         } else {
                             egui::Color32::DARK_GRAY
                         }),

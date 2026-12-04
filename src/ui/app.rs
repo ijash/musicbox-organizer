@@ -288,16 +288,15 @@ impl eframe::App for MusicBoxApp {
         }
 
         ctx.style_mut(|style| {
-            style.spacing.button_padding = egui::vec2(6.0, 3.0);
-            style.spacing.item_spacing = egui::vec2(6.0, 4.0);
-            style.text_styles.insert(
-                egui::TextStyle::Body,
-                egui::FontId::new(12.5, egui::FontFamily::Proportional),
-            );
-            style.text_styles.insert(
-                egui::TextStyle::Button,
-                egui::FontId::new(12.5, egui::FontFamily::Proportional),
-            );
+            let config = crate::ui::config::load_config();
+            style.spacing.button_padding = config.spacing.to_vec2_button_padding();
+            style.spacing.item_spacing = config.spacing.to_vec2_item_spacing();
+            style
+                .text_styles
+                .insert(egui::TextStyle::Body, config.font.to_font_id());
+            style
+                .text_styles
+                .insert(egui::TextStyle::Button, config.font.to_font_id());
         });
 
         self.poll_dsp_channel();
@@ -311,13 +310,14 @@ impl eframe::App for MusicBoxApp {
         }
 
         let style = ctx.style();
+        let config = crate::ui::config::load_config();
         let bar_frame = egui::Frame::new()
             .fill(style.visuals.panel_fill)
             .stroke(style.visuals.widgets.noninteractive.bg_stroke)
-            .inner_margin(egui::Margin::symmetric(8, 4));
+            .inner_margin(config.panel.to_margin_hv());
         let central_frame = egui::Frame::new()
             .fill(style.visuals.panel_fill)
-            .inner_margin(egui::Margin::symmetric(8, 0));
+            .inner_margin(config.panel.to_margin_hv());
 
         // Top Panel: Header
         egui::TopBottomPanel::top("top_header_panel")
@@ -383,9 +383,10 @@ impl eframe::App for MusicBoxApp {
 
 pub fn run_gui() {
     let icon = load_app_icon();
+    let config = crate::ui::config::load_config();
     let viewport = egui::ViewportBuilder::default()
-        .with_inner_size([630.0, 440.0])
-        .with_min_inner_size([300.0, 300.0])
+        .with_inner_size(config.window.to_vec2())
+        .with_min_inner_size(config.window.to_min_vec2())
         .with_title("MusicBox Organizer")
         .with_icon(icon);
 
