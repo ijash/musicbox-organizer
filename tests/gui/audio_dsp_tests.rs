@@ -1,7 +1,9 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use musicbox_organizer::models::ProjectTrack;
-use musicbox_organizer::ui::{DspProgressMessage, MusicBoxApp, render_dsp_dialog_contents};
+use musicbox_organizer::ui::{
+    DspProgressMessage, MusicBoxApp, load_config, render_dsp_dialog_contents,
+};
 use std::sync::mpsc;
 
 #[test]
@@ -181,7 +183,9 @@ fn test_dsp_dialog_toolbar_button_opens_and_cancel_closes_full_app() {
     harness.run();
     assert!(!harness.state().dsp_dialog.is_open);
 
-    harness.get_by_label("⚙ Audio tools").click();
+    let config = load_config();
+    let audio_tools_label = format!("{} Audio tools", config.symbol.audio_tools);
+    harness.get_by_label(&audio_tools_label).click();
     harness.step();
     assert!(harness.state().dsp_dialog.is_open);
 

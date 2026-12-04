@@ -113,6 +113,18 @@ git push origin v1.0.0
 
 ## Changelog
 
+### v1.3.0 (2026-12-05)
+
+- **Centralized UI configuration**:
+  - Moved window, dialog, panel, spacing, font, table, logo, symbol, button, and color values to `src/config/ui_config.toml`.
+  - Embedded UI configuration at compile time.
+  - Removed runtime dependencies on an external UI configuration file.
+  - Standardized supported button labels across the application.
+- **UI maintenance**:
+  - Added unit tests for UI configuration parsing.
+  - Added headless GUI tests for centralized UI rendering values.
+  - Preserved the standalone executable size below 20 MB.
+
 ### v1.2.0 (2026-12-02)
 
 - **Feature 013 (Application Icon and Bottom Action Bar)**:
