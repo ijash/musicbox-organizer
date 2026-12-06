@@ -47,3 +47,4 @@ coverage/
 # Deja memory
 .deja/
 
+/tmp
