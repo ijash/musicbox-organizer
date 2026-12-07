@@ -118,7 +118,7 @@ mod tests {
                 artist: "Cool Band".into(),
                 ..Default::default()
             },
-            "AAAA".into(),
+            "aaaa".into(),
         )];
 
         let rtf = RtfExporter::generate_rtf("My Playlist", &tracks);

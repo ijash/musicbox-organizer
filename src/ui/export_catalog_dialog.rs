@@ -3,7 +3,8 @@ use crate::models::{
     OrganizerTrack, ProjectTrack,
 };
 use crate::services::{
-    CatalogExportService, CatalogLayoutSolver, CatalogThemeRegistry, track_index_to_xxyy,
+    CatalogExportService, CatalogLayoutSolver, CatalogThemeRegistry, encode_order_code,
+    strip_export_prefix,
 };
 use crate::ui::app::MusicBoxApp;
 use crate::ui::config;
@@ -440,24 +441,14 @@ pub fn convert_project_tracks(tracks: &[ProjectTrack]) -> Vec<OrganizerTrack> {
                 .file_name()
                 .map(|f| f.to_string_lossy().to_string())
                 .unwrap_or_else(|| format!("track_{}.mp3", i + 1));
-            let export_name = crate::services::naming::format_export_filename_from_title(
-                pt.index,
-                &pt.title,
-                &raw_filename,
-            )
-            .unwrap_or_else(|_| format!("{:04}-{}", pt.index + 1, raw_filename));
-
-            let xxyy = track_index_to_xxyy(pt.index).unwrap_or_else(|_| format!("{:04}", i + 1));
-            let slug_with_ext = export_name
-                .strip_prefix(&format!("{}-", xxyy))
-                .unwrap_or(&raw_filename)
-                .to_string();
+            let code = encode_order_code(pt.index).unwrap_or_else(|_| "aaaa".to_string());
+            let logical_filename = strip_export_prefix(&raw_filename);
 
             OrganizerTrack {
                 index: (i + 1) as u32,
                 file_path: path,
-                original_filename: slug_with_ext,
-                xxyy_prefix: xxyy,
+                original_filename: logical_filename,
+                xxyy_prefix: code,
                 metadata: crate::models::TrackMetadata {
                     track_number: Some((i + 1) as u32),
                     title: pt.title.clone(),

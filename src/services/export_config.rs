@@ -66,7 +66,9 @@ impl ExportConfigService {
                         artist: t.artist.clone(),
                         ..Default::default()
                     };
-                    OrganizerTrack::new(t.index, PathBuf::from(&t.file_path), meta, "AAAA".into())
+                    let code = crate::services::naming::encode_order_code(t.index)
+                        .unwrap_or_else(|_| "aaaa".to_string());
+                    OrganizerTrack::new(t.index, PathBuf::from(&t.file_path), meta, code)
                 })
                 .collect();
             RtfExporter::export_to_file(&rtf_path, &project.metadata.name, &organizer_tracks)?;

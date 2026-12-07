@@ -1,9 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use musicbox_organizer::models::{PlaylistMetadata, ProjectFile};
-use musicbox_organizer::services::{ExportService, create_device_manager};
+use musicbox_organizer::models::{ExportTargetMode, PlaylistMetadata, ProjectFile};
+use musicbox_organizer::services::{
+    ExportConflictPolicy, ExportService, PathValidationStatus, build_export_plan,
+    create_device_manager, scan_export_conflicts, validate_export_destination,
+};
 use musicbox_organizer::ui::ExportDialog;
 use std::env;
+use std::io::{self, IsTerminal, Write};
 use std::path::Path;
 
 const DEFAULT_PROJECT_NAME: &str = "playlist.txt";
@@ -22,9 +26,8 @@ fn print_help() {
     println!(
         "  musicbox save [path]         - Save current project locally (does NOT write to USB/SD)"
     );
-    println!(
-        "  musicbox export [--directory <PATH> | --output-dir <PATH>] - Export playlist to USB/SD or directory"
-    );
+    println!("  musicbox export [--directory <PATH> | --output-dir <PATH>] [--overwrite | --skip]");
+    println!("                               - Export playlist to USB/SD or directory");
     println!("  musicbox export-text [dir]   - Export txt & rtf to playlist-text/ folder");
     println!("  musicbox export-pdf [dir]    - Export printable PDF catalog (default 10x10cm)");
     println!("  musicbox export-catalog [dir]- Export printable catalog (pdf, txt, or rtf)");
@@ -33,9 +36,7 @@ fn print_help() {
     println!(
         "  - 'Save Project' persists project metadata (.txt) locally in current directory for editing."
     );
-    println!(
-        "  - 'Export Playlist' writes audio files with XXYY-filename.mp3 naming to removable media."
-    );
+    println!("  - 'Export Playlist' writes audio files with mbx_<code>_<suffix>.mp3 naming.");
 }
 
 fn auto_load_project() -> Option<ProjectFile> {
@@ -56,6 +57,47 @@ fn auto_load_project() -> Option<ProjectFile> {
         }
     } else {
         None
+    }
+}
+
+fn resolve_cli_conflict_policy(
+    dest_dir: &Path,
+    plan: &[musicbox_organizer::services::ExportPlanEntry],
+    explicit_policy: Option<ExportConflictPolicy>,
+) -> Result<Option<ExportConflictPolicy>, String> {
+    let scan = scan_export_conflicts(dest_dir, plan).map_err(|e| e.to_string())?;
+    if !scan.has_conflicts() {
+        return Ok(Some(
+            explicit_policy.unwrap_or(ExportConflictPolicy::Overwrite),
+        ));
+    }
+
+    if let Some(policy) = explicit_policy {
+        return Ok(Some(policy));
+    }
+
+    if !io::stdin().is_terminal() {
+        return Err(format!(
+            "Destination '{}' already contains {} existing mbx_*.mp3 file(s). Re-run with --overwrite or --skip.",
+            dest_dir.display(),
+            scan.existing_count()
+        ));
+    }
+
+    println!(
+        "Found {} existing mbx_*.mp3 file(s) in '{}'.",
+        scan.existing_count(),
+        dest_dir.display()
+    );
+    print!("Choose action for the whole export: [o]verwrite / [s]kip / [c]ancel: ");
+    io::stdout().flush().ok();
+
+    let mut answer = String::new();
+    io::stdin().read_line(&mut answer).ok();
+    match answer.trim().to_ascii_lowercase().as_str() {
+        "o" | "overwrite" => Ok(Some(ExportConflictPolicy::Overwrite)),
+        "s" | "skip" => Ok(Some(ExportConflictPolicy::Skip)),
+        _ => Ok(None),
     }
 }
 
@@ -179,7 +221,6 @@ fn main() {
             let target_path = Path::new(target_dir);
             let mut out_file = target_path.join("playlist.pdf");
 
-            // Check if output flag is passed, e.g. -o <path>
             for i in 2..args.len() {
                 if (args[i] == "-o" || args[i] == "--output") && i + 1 < args.len() {
                     out_file = std::path::PathBuf::from(&args[i + 1]);
@@ -187,26 +228,22 @@ fn main() {
                 }
             }
 
-            // Convert project tracks to organizer tracks
             let organizer_tracks: Vec<musicbox_organizer::models::OrganizerTrack> = project
                 .tracks
                 .iter()
                 .map(|pt| {
                     let path = target_path.join(&pt.file_path);
-                    let prefix =
-                        musicbox_organizer::services::naming::track_index_to_xxyy(pt.index)
-                            .unwrap_or_else(|_| "0101".to_string());
+                    let code = musicbox_organizer::services::naming::encode_order_code(pt.index)
+                        .unwrap_or_else(|_| "aaaa".to_string());
                     let metadata = musicbox_organizer::models::TrackMetadata {
-                        track_number: Some(pt.index),
+                        track_number: Some(pt.index + 1),
                         title: pt.title.clone(),
                         artist: pt.artist.clone(),
                         album: String::new(),
                         year: None,
                         duration_secs: 0,
                     };
-                    musicbox_organizer::models::OrganizerTrack::new(
-                        pt.index, path, metadata, prefix,
-                    )
+                    musicbox_organizer::models::OrganizerTrack::new(pt.index, path, metadata, code)
                 })
                 .collect();
 
@@ -256,7 +293,7 @@ fn main() {
                         if report.is_sorted {
                             "PASS"
                         } else {
-                            "FAIL (out of order)"
+                            "FAIL (out of order or duplicate code)"
                         }
                     );
                     println!(
@@ -268,19 +305,19 @@ fn main() {
                         }
                     );
                     println!(
-                        "FAT32 path length:     {}",
+                        "FAT32/player length:   {}",
                         if report.length_violations.is_empty() {
                             "PASS"
                         } else {
-                            "FAIL (>255 bytes)"
+                            "FAIL (>128 bytes)"
                         }
                     );
                     println!(
-                        "Naming format [XXYY-]: {}",
+                        "Naming format (mbx_):  {}",
                         if report.format_violations.is_empty() {
                             "PASS"
                         } else {
-                            "WARN (non-standard)"
+                            "FAIL (non-contract)"
                         }
                     );
                     println!("------------------------------------------------------------");
@@ -304,9 +341,21 @@ fn main() {
                             report.length_violations
                         );
                     }
+                    if !report.format_violations.is_empty() {
+                        println!(
+                            "Contract format violations detected: {:?}",
+                            report.format_violations
+                        );
+                    }
                     println!("============================================================");
+                    if !report.overall_compatible {
+                        std::process::exit(1);
+                    }
                 }
-                Err(e) => eprintln!("Audit error: {}", e),
+                Err(e) => {
+                    eprintln!("Audit error: {}", e);
+                    std::process::exit(1);
+                }
             }
         }
         "save" => {
@@ -322,6 +371,8 @@ fn main() {
         "export" => {
             let mut custom_dir: Option<String> = None;
             let mut has_reformat_flag = false;
+            let mut has_overwrite_flag = false;
+            let mut has_skip_flag = false;
             let mut i = 2;
             while i < args.len() {
                 let arg = args[i].as_str();
@@ -339,9 +390,26 @@ fn main() {
                     custom_dir = Some(val.to_string());
                 } else if arg == "--reformat" || arg == "-r" {
                     has_reformat_flag = true;
+                } else if arg == "--overwrite" {
+                    has_overwrite_flag = true;
+                } else if arg == "--skip" {
+                    has_skip_flag = true;
                 }
                 i += 1;
             }
+
+            if has_overwrite_flag && has_skip_flag {
+                eprintln!("Error: --overwrite and --skip cannot be used together.");
+                std::process::exit(1);
+            }
+
+            let explicit_policy = if has_overwrite_flag {
+                Some(ExportConflictPolicy::Overwrite)
+            } else if has_skip_flag {
+                Some(ExportConflictPolicy::Skip)
+            } else {
+                None
+            };
 
             if let Some(dir_path) = custom_dir {
                 if has_reformat_flag {
@@ -356,31 +424,57 @@ fn main() {
                     return;
                 }
 
-                let export_tracks: Vec<musicbox_organizer::models::Track> = project
-                    .tracks
+                let plan = match build_export_plan(&project.tracks) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        eprintln!("Failed to prepare export plan: {}", e);
+                        std::process::exit(1);
+                    }
+                };
+
+                let dest_path = Path::new(&dir_path);
+                let source_refs: Vec<&Path> =
+                    plan.iter().map(|e| e.source_path.as_path()).collect();
+                if let PathValidationStatus::Invalid(msg) = validate_export_destination(
+                    dest_path,
+                    &source_refs,
+                    ExportTargetMode::Directory,
+                ) {
+                    eprintln!("Export failed: {}", msg);
+                    std::process::exit(1);
+                }
+
+                let resolved_policy =
+                    match resolve_cli_conflict_policy(dest_path, &plan, explicit_policy) {
+                        Ok(Some(p)) => p,
+                        Ok(None) => {
+                            println!("Export cancelled. No files were modified.");
+                            return;
+                        }
+                        Err(msg) => {
+                            eprintln!("Export failed: {}", msg);
+                            std::process::exit(1);
+                        }
+                    };
+
+                let export_tracks: Vec<musicbox_organizer::models::Track> = plan
                     .iter()
-                    .filter_map(|pt| {
-                        let path = std::path::PathBuf::from(&pt.file_path);
-                        let filename = path
+                    .map(|entry| {
+                        let filename = entry
+                            .source_path
                             .file_name()
                             .map(|f| f.to_string_lossy().to_string())
-                            .unwrap_or_else(|| format!("track_{}.mp3", pt.index));
-                        let xxyy_name =
-                            musicbox_organizer::services::naming::format_export_filename_from_title(
-                                pt.index,
-                                &pt.title,
-                                &filename,
-                            )
-                            .ok()?;
-                        let file_size_bytes =
-                            std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-                        Some(musicbox_organizer::models::Track {
-                            index: pt.index,
-                            source_path: path,
+                            .unwrap_or_else(|| format!("track_{}.mp3", entry.index));
+                        let file_size_bytes = std::fs::metadata(&entry.source_path)
+                            .map(|m| m.len())
+                            .unwrap_or(0);
+                        musicbox_organizer::models::Track {
+                            index: entry.index,
+                            source_path: entry.source_path.clone(),
                             filename,
-                            xxyy_name,
+                            xxyy_name: entry.destination_filename.clone(),
                             file_size_bytes,
-                        })
+                        }
                     })
                     .collect();
 
@@ -395,10 +489,15 @@ fn main() {
 
                 let service = ExportService::new(create_device_manager());
                 println!("Exporting tracks to '{}'...", dir_path);
-                match service.export(&mut job, Path::new(&dir_path)) {
-                    Ok(_) => {
+                match service.export_with_policy(&mut job, dest_path, resolved_policy) {
+                    Ok(report) => {
                         println!("Export completed successfully!");
-                        println!("Files written: {}/{}", job.files_written, job.tracks.len());
+                        println!(
+                            "Files written: {}/{} (skipped: {})",
+                            report.files_written,
+                            job.tracks.len(),
+                            report.files_skipped
+                        );
                     }
                     Err(e) => {
                         eprintln!("Export failed: {}", e);
@@ -421,6 +520,10 @@ fn main() {
             }
 
             let dev = dialog.selected_device().unwrap();
+            let mount_path = dev
+                .mount_point
+                .clone()
+                .unwrap_or_else(|| std::path::PathBuf::from("/"));
             println!(
                 "Target device: {} [{}] ({:.2} GB capacity)",
                 dev.name,
@@ -435,38 +538,42 @@ fn main() {
 
             println!("Tracks to export: {}", project.tracks.len());
 
-            let export_tracks: Vec<musicbox_organizer::models::Track> = project
-                .tracks
+            let plan = match build_export_plan(&project.tracks) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("Failed to prepare export plan: {}", e);
+                    std::process::exit(1);
+                }
+            };
+
+            let export_tracks: Vec<musicbox_organizer::models::Track> = plan
                 .iter()
-                .filter_map(|pt| {
-                    let path = std::path::PathBuf::from(&pt.file_path);
-                    let filename = path
+                .map(|entry| {
+                    let filename = entry
+                        .source_path
                         .file_name()
                         .map(|f| f.to_string_lossy().to_string())
-                        .unwrap_or_else(|| format!("track_{}.mp3", pt.index));
-                    let xxyy_name = musicbox_organizer::services::naming::format_export_filename(
-                        pt.index, &filename,
-                    )
-                    .ok()?;
-                    let file_size_bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-                    Some(musicbox_organizer::models::Track {
-                        index: pt.index,
-                        source_path: path,
+                        .unwrap_or_else(|| format!("track_{}.mp3", entry.index));
+                    let file_size_bytes = std::fs::metadata(&entry.source_path)
+                        .map(|m| m.len())
+                        .unwrap_or(0);
+                    musicbox_organizer::models::Track {
+                        index: entry.index,
+                        source_path: entry.source_path.clone(),
                         filename,
-                        xxyy_name,
+                        xxyy_name: entry.destination_filename.clone(),
                         file_size_bytes,
-                    })
+                    }
                 })
                 .collect();
 
-            use std::io::{self, Write};
             print!("Reformat device before export? [y/N]: ");
             io::stdout().flush().ok();
             let mut input = String::new();
             io::stdin().read_line(&mut input).ok();
             let want_reformat = input.trim().eq_ignore_ascii_case("y");
 
-            if want_reformat {
+            let resolved_policy = if want_reformat {
                 dialog.reformat_enabled = true;
                 if let Err(e) = dialog.trigger_export(export_tracks) {
                     eprintln!("Failed to initiate export: {}", e);
@@ -490,23 +597,42 @@ fn main() {
                         return;
                     }
                 }
+                ExportConflictPolicy::Overwrite
             } else {
-                if let Err(e) = dialog.trigger_export(export_tracks) {
-                    eprintln!("Failed to initiate export: {}", e);
-                    return;
+                match resolve_cli_conflict_policy(&mount_path, &plan, explicit_policy) {
+                    Ok(Some(policy)) => {
+                        if let Err(e) = dialog.trigger_export(export_tracks) {
+                            eprintln!("Failed to initiate export: {}", e);
+                            return;
+                        }
+                        policy
+                    }
+                    Ok(None) => {
+                        println!("Export cancelled. No files were modified.");
+                        return;
+                    }
+                    Err(msg) => {
+                        eprintln!("Export failed: {}", msg);
+                        std::process::exit(1);
+                    }
                 }
-            }
+            };
 
             let service = ExportService::new(manager);
             println!("Exporting tracks...");
-            match dialog.execute_export(&service) {
-                Ok(_) => {
-                    println!("Export completed successfully!");
-                    if let Some(job) = &dialog.current_job {
-                        println!("Files written: {}/{}", job.files_written, job.tracks.len());
+            if let Some(job) = &mut dialog.current_job {
+                match service.export_with_policy(job, &mount_path, resolved_policy) {
+                    Ok(report) => {
+                        println!("Export completed successfully!");
+                        println!(
+                            "Files written: {}/{} (skipped: {})",
+                            report.files_written,
+                            job.tracks.len(),
+                            report.files_skipped
+                        );
                     }
+                    Err(e) => eprintln!("Export failed: {}", e),
                 }
-                Err(e) => eprintln!("Export failed: {}", e),
             }
         }
         _ => {

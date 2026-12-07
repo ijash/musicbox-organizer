@@ -547,8 +547,7 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context,
             if export_btn.clicked() {
                 match app.export_panel.export_mode {
                     ExportTargetMode::Directory => {
-                        app.export_panel.is_open = false;
-                        crate::ui::export_panel::start_directory_export(app);
+                        crate::ui::export_panel::prepare_export_or_prompt_conflict(app);
                     }
                     ExportTargetMode::RemovableDrive => {
                         if app.export_panel.reformat_enabled {
@@ -556,8 +555,7 @@ pub fn render_export_dialog_contents(app: &mut MusicBoxApp, ctx: &egui::Context,
                             app.export_panel.show_reformat_confirm = true;
                             app.export_panel.reformat_ack_checkbox = false;
                         } else {
-                            app.export_panel.is_open = false;
-                            crate::ui::export_panel::start_export(app);
+                            crate::ui::export_panel::prepare_export_or_prompt_conflict(app);
                         }
                     }
                 }

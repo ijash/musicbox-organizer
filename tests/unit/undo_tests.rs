@@ -10,7 +10,7 @@ fn create_dummy_track(idx: u32, title: &str) -> OrganizerTrack {
         idx,
         PathBuf::from(format!("song_{}.mp3", idx)),
         meta,
-        "AAAA".into(),
+        "aaaa".into(),
     )
 }
 

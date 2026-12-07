@@ -15,7 +15,10 @@ pub fn get_export_filename(track: &ProjectTrack) -> String {
         &track.title,
         original_filename,
     )
-    .unwrap_or_else(|_| format!("{:04}-{}", track.index + 1, original_filename))
+    .unwrap_or_else(|_| {
+        let suffix = crate::services::naming::sanitize_suffix(original_filename);
+        format!("mbx_aaaa_{}.mp3", suffix)
+    })
 }
 
 pub fn commit_editing_cell(app: &mut MusicBoxApp) {

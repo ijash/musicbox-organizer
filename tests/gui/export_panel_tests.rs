@@ -320,7 +320,7 @@ fn test_export_progress_channel_messages() {
     tx.send(ExportProgressMessage::Step {
         current: 5,
         total: 10,
-        filename: "0001-track.mp3".to_string(),
+        filename: "mbx_aaaa_track.mp3".to_string(),
     })
     .unwrap();
     harness.state_mut().poll_export_channel();
@@ -329,6 +329,8 @@ fn test_export_progress_channel_messages() {
     // Finished message
     tx.send(ExportProgressMessage::Finished {
         total_bytes: 10485760,
+        files_written: 10,
+        files_skipped: 0,
     })
     .unwrap();
     harness.state_mut().poll_export_channel();
@@ -435,4 +437,147 @@ fn test_bottom_bar_export_buttons() {
 
     // Verify toolbar no longer contains Export Catalog button
     assert!(harness.query_by_label("📄 Export Catalog...").is_none());
+}
+
+fn wait_for_export_done(harness: &mut Harness<'_, MusicBoxApp>) {
+    let start = std::time::Instant::now();
+    while harness.state().export_panel.is_exporting && start.elapsed().as_secs() < 5 {
+        harness.state_mut().poll_export_channel();
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    harness.state_mut().poll_export_channel();
+}
+
+#[test]
+fn test_export_conflict_dialog_cancel_skip_and_overwrite() {
+    use egui_kittest::kittest::Queryable;
+    use musicbox_organizer::models::ExportTargetMode;
+    use musicbox_organizer::ui::{
+        prepare_export_or_prompt_conflict, render_export_conflict_contents,
+    };
+    use std::fs;
+    use std::io::Write;
+
+    let src_dir = tempfile::tempdir().unwrap();
+    let dest_dir = tempfile::tempdir().unwrap();
+
+    let src1 = src_dir.path().join("one.mp3");
+    let src2 = src_dir.path().join("two.mp3");
+    fs::File::create(&src1)
+        .unwrap()
+        .write_all(b"NEW_ONE")
+        .unwrap();
+    fs::File::create(&src2)
+        .unwrap()
+        .write_all(b"NEW_TWO")
+        .unwrap();
+
+    let existing_one = dest_dir.path().join("mbx_aaaa_track_one.mp3");
+    let stale_old = dest_dir.path().join("mbx_aaaz_stale.mp3");
+    let unrelated = dest_dir.path().join("notes.txt");
+    fs::File::create(&existing_one)
+        .unwrap()
+        .write_all(b"OLD_ONE")
+        .unwrap();
+    fs::File::create(&stale_old)
+        .unwrap()
+        .write_all(b"STALE")
+        .unwrap();
+    fs::File::create(&unrelated)
+        .unwrap()
+        .write_all(b"KEEP")
+        .unwrap();
+
+    let make_app = || {
+        let mut app = MusicBoxApp::default();
+        app.export_panel.export_mode = ExportTargetMode::Directory;
+        app.export_panel.directory_path = dest_dir.path().to_string_lossy().to_string();
+        app.project.tracks.push(ProjectTrack {
+            index: 0,
+            title: "Track One".to_string(),
+            artist: "Artist".to_string(),
+            file_path: src1.to_string_lossy().to_string(),
+        });
+        app.project.tracks.push(ProjectTrack {
+            index: 1,
+            title: "Track Two".to_string(),
+            artist: "Artist".to_string(),
+            file_path: src2.to_string_lossy().to_string(),
+        });
+        app
+    };
+
+    // 1. Preflight detects existing mbx_*.mp3 and opens single conflict modal with zero writes beforehand
+    let mut app_cancel = make_app();
+    prepare_export_or_prompt_conflict(&mut app_cancel);
+    assert!(app_cancel.export_panel.show_conflict_dialog);
+    assert!(!app_cancel.export_panel.is_exporting);
+    assert_eq!(fs::read(&existing_one).unwrap(), b"OLD_ONE");
+    assert!(!dest_dir.path().join("mbx_aaab_track_two.mp3").exists());
+
+    let mut cancel_harness = Harness::builder().build_state(
+        |ctx, state: &mut MusicBoxApp| {
+            render_export_conflict_contents(state, ctx);
+        },
+        app_cancel,
+    );
+    cancel_harness.run();
+    assert!(cancel_harness.query_by_label("Overwrite").is_some());
+    assert!(cancel_harness.query_by_label("Skip").is_some());
+    cancel_harness.get_by_label("Cancel").click();
+    cancel_harness.run();
+
+    assert!(!cancel_harness.state().export_panel.show_conflict_dialog);
+    assert!(!cancel_harness.state().export_panel.is_exporting);
+    assert_eq!(fs::read(&existing_one).unwrap(), b"OLD_ONE");
+    assert!(stale_old.exists());
+    assert!(!dest_dir.path().join("mbx_aaab_track_two.mp3").exists());
+
+    // 2. Skip preserves existing files, skips colliding filename, copies non-colliding track
+    let mut app_skip = make_app();
+    prepare_export_or_prompt_conflict(&mut app_skip);
+    assert!(app_skip.export_panel.show_conflict_dialog);
+
+    let mut skip_harness = Harness::builder().build_state(
+        |ctx, state: &mut MusicBoxApp| {
+            render_export_conflict_contents(state, ctx);
+        },
+        app_skip,
+    );
+    skip_harness.run();
+    skip_harness.get_by_label("Skip").click();
+    skip_harness.run();
+    wait_for_export_done(&mut skip_harness);
+
+    assert_eq!(fs::read(&existing_one).unwrap(), b"OLD_ONE");
+    assert!(stale_old.exists());
+    assert_eq!(
+        fs::read(dest_dir.path().join("mbx_aaab_track_two.mp3")).unwrap(),
+        b"NEW_TWO"
+    );
+    assert_eq!(fs::read(&unrelated).unwrap(), b"KEEP");
+
+    // 3. Overwrite removes all existing mbx_*.mp3 files, writes new playlist, keeps notes.txt
+    let mut app_overwrite = make_app();
+    prepare_export_or_prompt_conflict(&mut app_overwrite);
+    assert!(app_overwrite.export_panel.show_conflict_dialog);
+
+    let mut overwrite_harness = Harness::builder().build_state(
+        |ctx, state: &mut MusicBoxApp| {
+            render_export_conflict_contents(state, ctx);
+        },
+        app_overwrite,
+    );
+    overwrite_harness.run();
+    overwrite_harness.get_by_label("Overwrite").click();
+    overwrite_harness.run();
+    wait_for_export_done(&mut overwrite_harness);
+
+    assert_eq!(fs::read(&existing_one).unwrap(), b"NEW_ONE");
+    assert_eq!(
+        fs::read(dest_dir.path().join("mbx_aaab_track_two.mp3")).unwrap(),
+        b"NEW_TWO"
+    );
+    assert!(!stale_old.exists());
+    assert_eq!(fs::read(&unrelated).unwrap(), b"KEEP");
 }

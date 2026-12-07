@@ -18,17 +18,18 @@ impl Id3Service {
         Self
     }
 
-    /// Read ID3 tags from file (ID3v2 or fallback)
+    /// Reads ID3 tags from a file and falls back to the normalized logical filename stem.
     pub fn read_tags(&self, path: &Path) -> Result<TrackMetadata, Box<dyn Error>> {
         let tag = Tag::read_from_path(path).ok();
 
         let title = tag
             .as_ref()
             .and_then(|t| t.title())
-            .map(|s| s.to_string())
+            .filter(|s| !s.trim().is_empty())
+            .map(ToString::to_string)
             .unwrap_or_else(|| {
-                path.file_stem()
-                    .map(|s| s.to_string_lossy().to_string())
+                path.file_name()
+                    .map(|n| naming::normalize_import_stem(&n.to_string_lossy()))
                     .unwrap_or_else(|| "Unknown Title".to_string())
             });
 
@@ -57,7 +58,7 @@ impl Id3Service {
         })
     }
 
-    /// Write ID3v2.4 tags to file
+    /// Writes ID3v2.4 tags to a file.
     pub fn write_tags(&self, path: &Path, metadata: &TrackMetadata) -> Result<(), Box<dyn Error>> {
         let mut tag = Tag::read_from_path(path).unwrap_or_else(|_| Tag::new());
 
@@ -81,7 +82,8 @@ impl Id3Service {
         Ok(())
     }
 
-    /// Rename file to [XXYY-original.mp3] format (FR-008)
+    /// Renames a file in place using the `mbx_<code>_<suffix>.mp3` contract.
+    /// Strips at most one valid `mbx_<code>_` prefix before generating the new name.
     pub fn apply_xxyy_rename(
         &self,
         path: &Path,
@@ -92,40 +94,9 @@ impl Id3Service {
             .ok_or_else(|| format!("Invalid path: {}", path.display()))?
             .to_string_lossy();
 
-        // Strip existing [XXXX-] or XXXX- prefix if present so we don't nest prefixes
-        let clean_filename = if filename.starts_with('[') {
-            if filename.ends_with(']') {
-                let inner = &filename[1..filename.len() - 1];
-                if inner.len() >= 5
-                    && inner.as_bytes()[..4].iter().all(|b| b.is_ascii_uppercase())
-                    && inner.as_bytes()[4] == b'-'
-                {
-                    &inner[5..]
-                } else if let Some(dash) = inner.find('-') {
-                    &inner[dash + 1..]
-                } else {
-                    inner
-                }
-            } else if let Some(end_bracket) = filename.find(']') {
-                let rest = &filename[end_bracket + 1..];
-                rest.trim_start_matches('-')
-            } else {
-                &filename
-            }
-        } else if filename.len() >= 5
-            && filename.as_bytes()[..4]
-                .iter()
-                .all(|b| b.is_ascii_uppercase())
-            && filename.as_bytes()[4] == b'-'
-        {
-            &filename[5..]
-        } else {
-            &filename
-        };
-
-        let new_filename =
-            naming::format_export_filename(track_index, clean_filename.trim_start_matches('-'))
-                .map_err(|e| format!("Failed to generate sequence: {}", e))?;
+        let clean_filename = naming::strip_export_prefix(&filename);
+        let new_filename = naming::format_export_filename(track_index, &clean_filename)
+            .map_err(|e| format!("Failed to generate sequence: {}", e))?;
 
         let parent = path.parent().unwrap_or_else(|| Path::new("."));
         let target_path = parent.join(&new_filename);
