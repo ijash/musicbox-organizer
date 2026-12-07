@@ -10,7 +10,7 @@ Make playlists, edit song details, and export music for your player.
 
 ![MusicBox Organizer app](./assets/img/screenshot/musicbox-screenshot-overview-linux.png "MusicBox Organizer")
 
-Some simple players sort songs by file name. When you export, MusicBox adds a letter code to each name so songs play in playlist order. For example: `AAAA-first_song.mp3`.
+Some simple players sort songs by file name. When you export, MusicBox adds a fixed prefix and 4-letter order code to each name so songs play in playlist order. For example: `mbx_aaaa_first_song.mp3`.
 
 ## Key Features
 
@@ -18,6 +18,7 @@ Some simple players sort songs by file name. When you export, MusicBox adds a le
 - Edit song titles and artists. Undo or redo changes.
 - Preview songs, trim silence, and even out volume.
 - Export copies to a folder or USB/SD drive. Your original songs stay in place.
+- If the destination already contains `mbx_*.mp3` files, the app shows one notice to overwrite, skip, or cancel before writing.
 - The app asks you to confirm before it formats (erases) a drive.
 - Make printable catalogs in PDF, TXT, or RTF format.
 - Use the app offline on Linux, Windows, and Apple silicon Macs.

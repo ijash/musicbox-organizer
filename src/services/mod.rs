@@ -28,14 +28,18 @@ pub use compatibility::CompatibilityService;
 pub use device_manager::{DeviceManager, create_device_manager};
 pub use export_config::ExportConfigService;
 pub use export_service::{
-    ExportService, PathValidationStatus, resolve_device_destination, validate_export_destination,
+    ExportConflictPolicy, ExportConflictScan, ExportExecutionReport, ExportPlanEntry,
+    ExportService, PathValidationStatus, build_export_plan, execute_export_plan,
+    resolve_device_destination, scan_export_conflicts, validate_export_destination,
     validate_removable_subpath,
 };
 pub use format_service::FormatService;
 pub use id3_service::Id3Service;
 pub use naming::{
-    format_export_filename, format_export_filename_from_title, sanitize_slug, track_index_to_xxyy,
-    xxyy_to_track_index,
+    CODE_WIDTH, EXPORT_PREFIX, MAX_FILENAME_BYTES, MAX_SUFFIX_BYTES, MAX_TRACKS, decode_order_code,
+    encode_order_code, format_export_filename, format_export_filename_from_title,
+    format_export_filename_with_code, is_existing_export_mp3, is_valid_export_filename,
+    normalize_import_stem, parse_export_filename, sanitize_suffix, strip_export_prefix,
 };
 pub use pdf_exporter::PdfCatalogExporter;
 pub use rtf_exporter::RtfExporter;

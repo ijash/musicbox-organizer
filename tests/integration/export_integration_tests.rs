@@ -43,7 +43,6 @@ impl DeviceManager for TestDeviceManager {
         _device_id: &str,
         _filesystem: FileSystem,
     ) -> Result<(), Box<dyn Error>> {
-        // Mock reformat by wiping mock_mount directory
         if self.mock_mount.exists() {
             for entry in fs::read_dir(&self.mock_mount)? {
                 let entry = entry?;
@@ -79,14 +78,14 @@ fn test_end_to_end_export_workflow() {
             index: 0,
             source_path: song1,
             filename: "first.mp3".to_string(),
-            xxyy_name: "AAAA".to_string(),
+            xxyy_name: "mbx_aaaa_first.mp3".to_string(),
             file_size_bytes: 10,
         },
         Track {
             index: 1,
             source_path: song2,
             filename: "second.mp3".to_string(),
-            xxyy_name: "AAAB".to_string(),
+            xxyy_name: "mbx_aaab_second.mp3".to_string(),
             file_size_bytes: 10,
         },
     ];
@@ -102,10 +101,8 @@ fn test_end_to_end_export_workflow() {
     assert_eq!(job.status, ExportStatus::COMPLETED);
     assert_eq!(job.files_written, 2);
 
-    let file1 = dest_dir.path().join("AAAA-first.mp3");
-    let file2 = dest_dir.path().join("AAAB-second.mp3");
-    assert!(file1.exists());
-    assert!(file2.exists());
+    assert!(dest_dir.path().join("mbx_aaaa_first.mp3").exists());
+    assert!(dest_dir.path().join("mbx_aaab_second.mp3").exists());
 }
 
 #[test]
@@ -113,10 +110,10 @@ fn test_reformat_and_export_workflow() {
     let src_dir = tempdir().unwrap();
     let dest_dir = tempdir().unwrap();
 
-    // Place an orphaned file in dest_dir before reformat
     let orphan = dest_dir.path().join("old_junk.txt");
     File::create(&orphan).unwrap().write_all(b"junk").unwrap();
-    assert!(orphan.exists());
+    let old_mbx = dest_dir.path().join("mbx_aaaa_old.mp3");
+    File::create(&old_mbx).unwrap().write_all(b"old").unwrap();
 
     let song = src_dir.path().join("fresh.mp3");
     File::create(&song).unwrap().write_all(b"new_mp3").unwrap();
@@ -125,7 +122,7 @@ fn test_reformat_and_export_workflow() {
         index: 0,
         source_path: song,
         filename: "fresh.mp3".to_string(),
-        xxyy_name: "AAAA".to_string(),
+        xxyy_name: "mbx_aaaa_fresh.mp3".to_string(),
         file_size_bytes: 7,
     }];
 
@@ -140,10 +137,9 @@ fn test_reformat_and_export_workflow() {
     service.export(&mut job, dest_dir.path()).unwrap();
 
     assert_eq!(job.status, ExportStatus::COMPLETED);
-    // Orphaned file was cleaned by reformat
     assert!(!orphan.exists());
-    // Exported file exists
-    assert!(dest_dir.path().join("AAAA-fresh.mp3").exists());
+    assert!(!old_mbx.exists());
+    assert!(dest_dir.path().join("mbx_aaaa_fresh.mp3").exists());
 }
 
 #[test]
@@ -163,11 +159,9 @@ fn test_save_vs_export_workflow_independence() {
         file_path: "/music/song1.mp3".to_string(),
     });
 
-    // Save project locally
     project.save(&project_path).unwrap();
     assert!(project_path.exists());
 
-    // Export playlist to separate destination
     let dest_dir = tempdir().unwrap();
     let song = project_dir.path().join("song1.mp3");
     File::create(&song).unwrap().write_all(b"audio").unwrap();
@@ -176,7 +170,7 @@ fn test_save_vs_export_workflow_independence() {
         index: 0,
         source_path: song,
         filename: "song1.mp3".to_string(),
-        xxyy_name: "AAAA".to_string(),
+        xxyy_name: "mbx_aaaa_song1.mp3".to_string(),
         file_size_bytes: 5,
     }];
 
@@ -187,9 +181,9 @@ fn test_save_vs_export_workflow_independence() {
     let mut job = ExportJob::new("test-sd".to_string(), tracks, false).unwrap();
     service.export(&mut job, dest_dir.path()).unwrap();
 
-    // Verify local project file is untouched and does not exist on media
     assert!(project_path.exists());
     assert!(!dest_dir.path().join("playlist.txt").exists());
+    assert!(dest_dir.path().join("mbx_aaaa_song1.mp3").exists());
 }
 
 #[test]
@@ -207,11 +201,10 @@ fn test_directory_mode_export_copies_without_device() {
         index: 0,
         source_path: song1.clone(),
         filename: "alpha.mp3".to_string(),
-        xxyy_name: "AAAA-alpha.mp3".to_string(),
+        xxyy_name: "mbx_aaaa_alpha.mp3".to_string(),
         file_size_bytes: 11,
     }];
 
-    // Directory mode succeeds even if DeviceManager has no removable devices
     struct NoDeviceManager;
     impl DeviceManager for NoDeviceManager {
         fn enumerate_devices(&self) -> Result<Vec<Device>, Box<dyn Error>> {
@@ -242,8 +235,7 @@ fn test_directory_mode_export_copies_without_device() {
 
     assert_eq!(job.status, ExportStatus::COMPLETED);
     assert_eq!(job.files_written, 1);
-    assert!(target_subdir.join("AAAA-alpha.mp3").exists());
-    // Original source file untouched
+    assert!(target_subdir.join("mbx_aaaa_alpha.mp3").exists());
     assert!(song1.exists());
     assert_eq!(fs::read(&song1).unwrap(), b"alpha_bytes");
 }
@@ -258,7 +250,7 @@ fn test_directory_mode_rejects_overlap_permission_and_reformat() {
         index: 0,
         source_path: song.clone(),
         filename: "song.mp3".to_string(),
-        xxyy_name: "AAAA-song.mp3".to_string(),
+        xxyy_name: "mbx_aaaa_song.mp3".to_string(),
         file_size_bytes: 4,
     }];
 
@@ -267,12 +259,10 @@ fn test_directory_mode_rejects_overlap_permission_and_reformat() {
     });
     let service = ExportService::new(manager);
 
-    // 1. Source overlap rejected
     let mut overlap_job = ExportJob::new_directory(tracks.clone()).unwrap();
     assert!(service.export(&mut overlap_job, src_dir.path()).is_err());
     assert_eq!(overlap_job.status, ExportStatus::FAILED);
 
-    // 2. Reformat forbidden in Directory mode
     let dest_dir = tempdir().unwrap();
     let mut reformat_job = ExportJob::new_directory(tracks).unwrap();
     reformat_job.reformat_enabled = true;
@@ -281,16 +271,21 @@ fn test_directory_mode_rejects_overlap_permission_and_reformat() {
 }
 
 #[test]
-fn test_cli_export_directory_and_output_dir_parity() {
+fn test_cli_export_directory_conflict_flags_and_check_compat() {
     let work_dir = tempdir().unwrap();
     let src_dir = tempdir().unwrap();
     let out_dir_1 = tempdir().unwrap();
     let out_dir_2 = tempdir().unwrap();
 
-    let mp3_path = src_dir.path().join("sample.mp3");
-    File::create(&mp3_path)
+    let mp3_path1 = src_dir.path().join("sample.mp3");
+    let mp3_path2 = src_dir.path().join("second.mp3");
+    File::create(&mp3_path1)
         .unwrap()
-        .write_all(b"cli_mp3_data")
+        .write_all(b"cli_mp3_data_1")
+        .unwrap();
+    File::create(&mp3_path2)
+        .unwrap()
+        .write_all(b"cli_mp3_data_2")
         .unwrap();
 
     let mut project = ProjectFile::new(PlaylistMetadata {
@@ -300,15 +295,21 @@ fn test_cli_export_directory_and_output_dir_parity() {
     });
     project.tracks.push(ProjectTrack {
         index: 0,
-        title: "CLI Song".to_string(),
+        title: "CLI Song - 1".to_string(),
         artist: "Tester".to_string(),
-        file_path: mp3_path.to_string_lossy().to_string(),
+        file_path: mp3_path1.to_string_lossy().to_string(),
+    });
+    project.tracks.push(ProjectTrack {
+        index: 1,
+        title: "CLI Song 2".to_string(),
+        artist: "Tester".to_string(),
+        file_path: mp3_path2.to_string_lossy().to_string(),
     });
     project.save(work_dir.path().join("playlist.txt")).unwrap();
 
     let bin = env!("CARGO_BIN_EXE_musicbox");
 
-    // --directory <PATH>
+    // 1. Clean export with --directory
     let out1 = std::process::Command::new(bin)
         .current_dir(work_dir.path())
         .args(["export", "--directory", &out_dir_1.path().to_string_lossy()])
@@ -319,10 +320,105 @@ fn test_cli_export_directory_and_output_dir_parity() {
         "CLI --directory failed: {}",
         String::from_utf8_lossy(&out1.stderr)
     );
-    assert!(out_dir_1.path().join("AAAA-cli_song.mp3").exists());
-    assert!(mp3_path.exists());
+    assert!(out_dir_1.path().join("mbx_aaaa_cli_song_1.mp3").exists());
+    assert!(out_dir_1.path().join("mbx_aaab_cli_song_2.mp3").exists());
 
-    // --output-dir <PATH>
+    // 2. check-compat passes on exported directory
+    let compat_ok = std::process::Command::new(bin)
+        .current_dir(work_dir.path())
+        .args(["check-compat", &out_dir_1.path().to_string_lossy()])
+        .output()
+        .unwrap();
+    assert!(
+        compat_ok.status.success(),
+        "check-compat failed: {}",
+        String::from_utf8_lossy(&compat_ok.stdout)
+    );
+    assert!(String::from_utf8_lossy(&compat_ok.stdout).contains("100% COMPATIBLE"));
+
+    // 3. Re-exporting non-interactively without --overwrite/--skip aborts safely without modifying files
+    let stale_file = out_dir_1.path().join("mbx_aaac_stale.mp3");
+    let unrelated = out_dir_1.path().join("readme.txt");
+    File::create(&stale_file)
+        .unwrap()
+        .write_all(b"stale")
+        .unwrap();
+    File::create(&unrelated)
+        .unwrap()
+        .write_all(b"keep")
+        .unwrap();
+    fs::write(out_dir_1.path().join("mbx_aaaa_cli_song_1.mp3"), b"old_1").unwrap();
+
+    let unconfirmed = std::process::Command::new(bin)
+        .current_dir(work_dir.path())
+        .args(["export", "--directory", &out_dir_1.path().to_string_lossy()])
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert!(!unconfirmed.status.success());
+    assert_eq!(
+        fs::read(out_dir_1.path().join("mbx_aaaa_cli_song_1.mp3")).unwrap(),
+        b"old_1"
+    );
+    assert!(stale_file.exists());
+
+    // 4. --overwrite and --skip together are rejected
+    let both_flags = std::process::Command::new(bin)
+        .current_dir(work_dir.path())
+        .args([
+            "export",
+            "--directory",
+            &out_dir_1.path().to_string_lossy(),
+            "--overwrite",
+            "--skip",
+        ])
+        .output()
+        .unwrap();
+    assert!(!both_flags.status.success());
+
+    // 5. --skip preserves existing colliding file and stale file, writes missing file
+    fs::remove_file(out_dir_1.path().join("mbx_aaab_cli_song_2.mp3")).unwrap();
+    let skip_run = std::process::Command::new(bin)
+        .current_dir(work_dir.path())
+        .args([
+            "export",
+            "--directory",
+            &out_dir_1.path().to_string_lossy(),
+            "--skip",
+        ])
+        .output()
+        .unwrap();
+    assert!(skip_run.status.success());
+    assert_eq!(
+        fs::read(out_dir_1.path().join("mbx_aaaa_cli_song_1.mp3")).unwrap(),
+        b"old_1"
+    );
+    assert_eq!(
+        fs::read(out_dir_1.path().join("mbx_aaab_cli_song_2.mp3")).unwrap(),
+        b"cli_mp3_data_2"
+    );
+    assert!(stale_file.exists());
+
+    // 6. --overwrite removes stale mbx_*.mp3, overwrites playlist, keeps unrelated readme.txt
+    let overwrite_run = std::process::Command::new(bin)
+        .current_dir(work_dir.path())
+        .args([
+            "export",
+            "--directory",
+            &out_dir_1.path().to_string_lossy(),
+            "--overwrite",
+        ])
+        .output()
+        .unwrap();
+    assert!(overwrite_run.status.success());
+    assert_eq!(
+        fs::read(out_dir_1.path().join("mbx_aaaa_cli_song_1.mp3")).unwrap(),
+        b"cli_mp3_data_1"
+    );
+    assert!(!stale_file.exists());
+    assert_eq!(fs::read(&unrelated).unwrap(), b"keep");
+
+    // 7. --output-dir parity
     let out2 = std::process::Command::new(bin)
         .current_dir(work_dir.path())
         .args([
@@ -332,14 +428,21 @@ fn test_cli_export_directory_and_output_dir_parity() {
         ])
         .output()
         .unwrap();
-    assert!(
-        out2.status.success(),
-        "CLI --output-dir failed: {}",
-        String::from_utf8_lossy(&out2.stderr)
-    );
-    assert!(out_dir_2.path().join("AAAA-cli_song.mp3").exists());
+    assert!(out2.status.success());
+    assert!(out_dir_2.path().join("mbx_aaaa_cli_song_1.mp3").exists());
 
-    // Reformat flag disallowed with --directory
+    // 8. Legacy XXYY filename fails check-compat
+    let legacy_dir = tempdir().unwrap();
+    File::create(legacy_dir.path().join("AAAA-song.mp3")).unwrap();
+    let compat_fail = std::process::Command::new(bin)
+        .current_dir(work_dir.path())
+        .args(["check-compat", &legacy_dir.path().to_string_lossy()])
+        .output()
+        .unwrap();
+    assert!(!compat_fail.status.success());
+    assert!(String::from_utf8_lossy(&compat_fail.stdout).contains("INCOMPATIBLE"));
+
+    // 9. Reformat flag disallowed with --directory
     let out_bad = std::process::Command::new(bin)
         .current_dir(work_dir.path())
         .args([

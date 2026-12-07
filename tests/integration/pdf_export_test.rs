@@ -14,9 +14,9 @@ fn test_pdf_export_atomic_and_header_validity() {
     let tracks = vec![
         OrganizerTrack {
             index: 1,
-            file_path: dir.path().join("0101-track1.mp3"),
-            original_filename: "track1.mp3".to_string(),
-            xxyy_prefix: "0101".to_string(),
+            file_path: dir.path().join("mbx_aaaa_song_one.mp3"),
+            original_filename: "song_one.mp3".to_string(),
+            xxyy_prefix: "aaaa".to_string(),
             metadata: TrackMetadata {
                 track_number: Some(1),
                 title: "Song One".to_string(),
@@ -29,9 +29,9 @@ fn test_pdf_export_atomic_and_header_validity() {
         },
         OrganizerTrack {
             index: 2,
-            file_path: dir.path().join("0102-track2.mp3"),
-            original_filename: "track2.mp3".to_string(),
-            xxyy_prefix: "0102".to_string(),
+            file_path: dir.path().join("mbx_aaab_song_two.mp3"),
+            original_filename: "song_two.mp3".to_string(),
+            xxyy_prefix: "aaab".to_string(),
             metadata: TrackMetadata {
                 track_number: Some(2),
                 title: "Song Two".to_string(),

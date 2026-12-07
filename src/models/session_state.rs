@@ -118,12 +118,12 @@ impl SessionState {
         Ok(())
     }
 
-    /// Recalculate 0-based indices and XXYY base-26 prefixes
+    /// Recalculate 0-based indices and base-26 order codes
     pub fn recalculate_indices(&mut self) {
         for (i, track) in self.tracks.iter_mut().enumerate() {
             track.index = i as u32;
-            if let Ok(seq) = naming::track_index_to_xxyy(track.index) {
-                track.xxyy_prefix = seq;
+            if let Ok(code) = naming::encode_order_code(track.index) {
+                track.xxyy_prefix = code;
             }
             track.is_modified = true;
         }

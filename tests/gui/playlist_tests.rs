@@ -252,3 +252,37 @@ fn test_move_up_down_commits_and_clears_active_editing_cell() {
         "Track Zero Modified"
     );
 }
+
+#[test]
+fn test_playlist_table_displays_mbx_export_filename_preview() {
+    use egui_kittest::kittest::Queryable;
+
+    let mut app = MusicBoxApp::default();
+    app.project.tracks.push(ProjectTrack {
+        index: 0,
+        title: "My Song (Live) - 2026!".to_string(),
+        artist: "Artist A".to_string(),
+        file_path: "/music/raw.mp3".to_string(),
+    });
+    app.project.tracks.push(ProjectTrack {
+        index: 1,
+        title: String::new(),
+        artist: "Artist B".to_string(),
+        file_path: "/music/mbx_zzzz_reimported.mp3".to_string(),
+    });
+
+    let mut harness = Harness::new_ui_state(
+        |ui, state| {
+            state.render_central_content(ui);
+        },
+        app,
+    );
+    harness.run();
+
+    assert!(
+        harness
+            .query_by_label("mbx_aaaa_my_song_live_2026.mp3")
+            .is_some()
+    );
+    assert!(harness.query_by_label("mbx_aaab_reimported.mp3").is_some());
+}
