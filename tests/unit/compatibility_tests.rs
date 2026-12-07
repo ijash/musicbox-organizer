@@ -1,11 +1,10 @@
 use musicbox_organizer::services::compatibility::CompatibilityService;
-use musicbox_organizer::services::naming;
+use musicbox_organizer::services::naming::{self, MAX_SUFFIX_BYTES};
 
 #[test]
 fn test_lexicographic_ascii_sort_integrity() {
     let service = CompatibilityService::new();
 
-    // Generate 1,000 sequential filenames
     let mut names = Vec::new();
     for i in 0..1000 {
         let name = naming::format_export_filename(i, "track.mp3").unwrap();
@@ -13,10 +12,7 @@ fn test_lexicographic_ascii_sort_integrity() {
     }
 
     let original = names.clone();
-    // Raw Rust sort() compares ASCII bytes directly
     names.sort();
-
-    // Verify sort() order strictly matches index generation order (SC-001)
     assert_eq!(names, original);
 
     let report = service.validate_filenames(&names);
@@ -31,7 +27,7 @@ fn test_lexicographic_ascii_sort_integrity() {
 fn test_non_ascii_filename_detection_and_sanitization() {
     let service = CompatibilityService::new();
 
-    let clean = "song_title-1.mp3";
+    let clean = "mbx_aaaa_song_title_1.mp3";
     let unicode_cyrillic = "песня.mp3";
     let unicode_emoji = "track_🔥.mp3";
 
@@ -45,13 +41,31 @@ fn test_non_ascii_filename_detection_and_sanitization() {
 }
 
 #[test]
-fn test_path_length_validation() {
+fn test_path_length_validation_128_byte_limit() {
     let service = CompatibilityService::new();
 
-    let short_name = "AAAA-short.mp3".to_string();
-    let long_name = format!("AAAA-{}.mp3", "a".repeat(260));
+    let max_ok = format!("mbx_aaaa_{}.mp3", "a".repeat(MAX_SUFFIX_BYTES));
+    assert_eq!(max_ok.len(), 128);
+    let too_long = format!("mbx_aaab_{}.mp3", "a".repeat(MAX_SUFFIX_BYTES + 1));
+    assert_eq!(too_long.len(), 129);
 
-    let report = service.validate_filenames(&[short_name, long_name]);
+    let report = service.validate_filenames(&[max_ok, too_long]);
     assert_eq!(report.length_violations.len(), 1);
     assert!(!report.overall_compatible);
+}
+
+#[test]
+fn test_rejects_legacy_xxyy_and_duplicate_codes() {
+    let service = CompatibilityService::new();
+
+    let legacy_report = service.validate_filenames(&["AAAA-song.mp3".to_string()]);
+    assert_eq!(legacy_report.format_violations.len(), 1);
+    assert!(!legacy_report.overall_compatible);
+
+    let dup_code_report = service.validate_filenames(&[
+        "mbx_aaaa_alpha.mp3".to_string(),
+        "mbx_aaaa_beta.mp3".to_string(),
+    ]);
+    assert!(!dup_code_report.is_sorted);
+    assert!(!dup_code_report.overall_compatible);
 }

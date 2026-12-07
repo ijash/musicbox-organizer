@@ -14,7 +14,7 @@ fn test_unified_catalog_exporter_txt_rtf_pdf() {
             index: 1,
             file_path: dir.path().join("track1.mp3"),
             original_filename: "track1.mp3".to_string(),
-            xxyy_prefix: "0101".to_string(),
+            xxyy_prefix: "aaaa".to_string(),
             metadata: TrackMetadata {
                 track_number: Some(1),
                 title: "First Track".to_string(),
@@ -29,7 +29,7 @@ fn test_unified_catalog_exporter_txt_rtf_pdf() {
             index: 2,
             file_path: dir.path().join("track2.mp3"),
             original_filename: "track2.mp3".to_string(),
-            xxyy_prefix: "0102".to_string(),
+            xxyy_prefix: "aaab".to_string(),
             metadata: TrackMetadata {
                 track_number: Some(2),
                 title: "Second Track".to_string(),
@@ -64,8 +64,8 @@ fn test_unified_catalog_exporter_txt_rtf_pdf() {
     assert!(txt_path.exists());
     let txt_content = fs::read_to_string(&txt_path).expect("read txt");
     assert!(txt_content.contains("=== My Text Catalog ==="));
-    assert!(txt_content.contains("01. First Track - Artist One (0101-track1.mp3)"));
-    assert!(txt_content.contains("02. Second Track - Artist Two (0102-track2.mp3)"));
+    assert!(txt_content.contains("01. First Track - Artist One (mbx_aaaa_first_track.mp3)"));
+    assert!(txt_content.contains("02. Second Track - Artist Two (mbx_aaab_second_track.mp3)"));
 
     // 2. Rich Text Export
     let rtf_path = dir.path().join("catalog.rtf");

@@ -26,8 +26,8 @@ impl DeviceProfile {
     pub fn portable_player() -> Self {
         Self {
             name: "Portable MP3 Player".to_string(),
-            max_path: 255,
-            max_tracks: 17_576,
+            max_path: 128,
+            max_tracks: 456_976,
             ascii_only: true,
         }
     }
@@ -35,7 +35,7 @@ impl DeviceProfile {
     pub fn car_head_unit() -> Self {
         Self {
             name: "Car Head Unit".to_string(),
-            max_path: 255,
+            max_path: 128,
             max_tracks: 9_999,
             ascii_only: true,
         }

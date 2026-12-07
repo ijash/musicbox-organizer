@@ -259,11 +259,27 @@ impl MusicBoxApp {
                     self.export_panel.export_status =
                         format!("({}/{}) {}", current, total, filename);
                 }
-                ExportProgressMessage::Finished { total_bytes } => {
+                ExportProgressMessage::Finished {
+                    total_bytes,
+                    files_written,
+                    files_skipped,
+                } => {
                     self.export_panel.is_exporting = false;
                     let mb = total_bytes as f64 / (1024.0 * 1024.0);
-                    self.export_panel.export_status = format!("Export completed ({:.1} MB)", mb);
-                    self.status_message = format!("Export successful: {:.1} MB written", mb);
+                    if files_skipped > 0 {
+                        self.export_panel.export_status = format!(
+                            "Export completed: {} written, {} skipped ({:.1} MB)",
+                            files_written, files_skipped, mb
+                        );
+                        self.status_message = format!(
+                            "Export complete: {} written, {} skipped ({:.1} MB)",
+                            files_written, files_skipped, mb
+                        );
+                    } else {
+                        self.export_panel.export_status =
+                            format!("Export completed ({:.1} MB)", mb);
+                        self.status_message = format!("Export successful: {:.1} MB written", mb);
+                    }
                     done = true;
                 }
                 ExportProgressMessage::Failed(err) => {
@@ -378,6 +394,7 @@ impl eframe::App for MusicBoxApp {
         crate::ui::export_catalog_dialog::render_export_catalog_dialog(self, ctx);
         crate::ui::export_dialog::render_export_dialog_window(self, ctx);
         crate::ui::export_panel::render_export_confirm_dialog(self, ctx);
+        crate::ui::export_panel::render_export_conflict_dialog(self, ctx);
     }
 }
 

@@ -1,11 +1,11 @@
 <!-- SYNC IMPACT REPORT
-Version: 1.10.0 → 1.10.1 (Patch clarification for the repository's Main branch name)
+Version: 1.10.1 → 2.0.0 (Redefine Principle IX to the mbx_<code>_<suffix>.mp3 naming contract)
 Modified Principles:
-- VI: Use the repository's exact Main branch name in merge rules.
-Modified Sections: Core Principles, Development Workflow, Governance
+- IX: Replace XXYY-<slug>.mp3 with ^mbx_[a-z]{4}_[a-z0-9_]+\.mp3$, 4-letter base-26 order codes (456,976 tracks), 128-byte filename cap, strict import prefix stripping, and single export-level conflict confirmation.
+Modified Sections: Core Principles, Governance
 Added Sections: None
 Removed Sections: None
-Ratification: 2026-12-05
+Ratification: 2026-12-07
 TODO: None
 -->
 
@@ -40,7 +40,7 @@ Speed matters. Short iteration cycles, fast feedback. No premature optimization 
 Don't Repeat Yourself: shared logic extracted into reusable functions/modules. Keep It Simple, Stupid: prefer straightforward solutions over clever ones. No abstraction layers without concrete justification. Code speaks for itself; comments only for non-obvious intent.
 
 ### IX. Device Compatibility & Naming
-Exported playlists MUST be compatible with primitive audio devices (portable speakers, car head units, microcontrollers, SD card readers) that use lexicographical (ASCII/alphabetical) sorting. Mandatory file naming convention is `XXYY-<slug>.mp3` (no square brackets, e.g., `AAAA-song.mp3`, `AAAB-song.mp3`), where `<slug>` prioritizes the track's ID3 Title (lowercased, spaces and unsafe characters converted to `_`, collapsed/trimmed, e.g., `"File Name"` → `AABA-file_name.mp3`), falling back to the sanitized original filename stem if ID3 Title is empty, for clean sorting and reliable compatibility across primitive FAT32/USB/SD audio players using byte-order ASCII sort. No unicode edge cases. Files on USB/SD card must play in sequence on any device without renumbering or custom sort algorithms.
+Exported playlists MUST work on primitive audio devices (portable speakers, car head units, microcontrollers, SD card readers) that sort files by ASCII byte order. Every exported MP3 filename MUST match the contract `^mbx_[a-z]{4}_[a-z0-9_]+\.mp3$` (for example, `mbx_aaaa_my_song.mp3`). Use lowercase ASCII letters, digits, and `_` only, with no hyphens and no Unicode. Encode the final playlist order with a fixed 4-letter base-26 code (`aaaa` through `zzzz`, supporting 456,976 tracks). Derive the suffix from the ID3 title, or fall back to the logical source filename stem when the title is empty, falling back to `track` if sanitization leaves an empty suffix. Cap total exported filenames at 128 bytes (maximum 115 bytes for the suffix) while keeping `mbx_<code>_` and `.mp3` intact. On import, detect only the complete contract and strip exactly one `mbx_<code>_` prefix without modifying source files on disk. Before exporting to a non-reformatted destination, pre-compute all destination names, detect existing `mbx_*.mp3` files, and present one export-level confirmation notice (Overwrite, Skip, or Cancel) before modifying any file. Do not change this contract silently after release; add a new versioned contract if it must change.
 
 ### X. ASD-STE100 Documentation & Stateless Spec Workflow
 All specification artifacts MUST be written in ASD-STE100 (Simplified Technical English). This includes: spec.md, plan.md, tasks.md, research.md, data-model.md, checklists, contracts, roadmap entries (.specify/memory/roadmap.md), and user-facing documentation (README.md, changelogs). Use short, clear sentences in the active voice with approved words and consistent terminology. Agents must rely solely on repository files and the constitution for context.
@@ -75,5 +75,5 @@ Constitution is law. Violations caught in code review and PR testing gates. Amen
 
 **Git Governance**: All commits agent-created using Conventional Commits v1.0.0 format per principle VI. No manual commits allowed. Agent creates dedicated branches (`<type>/<kebab-case-slug>`) branched off `Development`. Direct commits to `Development` or `Main` are prohibited. Commits include `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>` trailer. Agent auto-commits on the dedicated work branch when features complete (pass tests + acceptance criteria) without requiring explicit instruction. Agents MUST NOT merge into `Development` or `Main` without explicit user instruction. PRs reviewed before merge. No merging without passing CI tests.
 
-**Version**: 1.10.1 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-12-05
+**Version**: 2.0.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-12-07
 

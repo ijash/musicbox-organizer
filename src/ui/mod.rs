@@ -22,7 +22,8 @@ pub use export_dialog::{
     refresh_path_validation, render_export_dialog_contents, render_export_dialog_window,
 };
 pub use export_panel::{
-    ExportPanelState, render_export_confirm_contents, render_export_confirm_dialog,
+    ExportPanelState, prepare_export_or_prompt_conflict, render_export_confirm_contents,
+    render_export_confirm_dialog, render_export_conflict_contents, render_export_conflict_dialog,
 };
 pub use warnings::ReformatWarningDialog;
 
@@ -56,6 +57,8 @@ pub enum ExportProgressMessage {
     },
     Finished {
         total_bytes: u64,
+        files_written: usize,
+        files_skipped: usize,
     },
     Failed(String),
 }

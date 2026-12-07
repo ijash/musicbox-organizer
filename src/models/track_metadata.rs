@@ -1,3 +1,4 @@
+use crate::services::naming;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -32,10 +33,11 @@ impl OrganizerTrack {
         metadata: TrackMetadata,
         xxyy_prefix: String,
     ) -> Self {
-        let original_filename = file_path
+        let raw_filename = file_path
             .file_name()
             .map(|f| f.to_string_lossy().to_string())
             .unwrap_or_else(|| format!("track_{}.mp3", index));
+        let original_filename = naming::strip_export_prefix(&raw_filename);
 
         Self {
             index,
@@ -48,6 +50,22 @@ impl OrganizerTrack {
     }
 
     pub fn formatted_filename(&self) -> String {
-        format!("{}-{}", self.xxyy_prefix, self.original_filename)
+        naming::format_export_filename_with_code(
+            &self.xxyy_prefix,
+            &self.metadata.title,
+            &self.original_filename,
+        )
+        .or_else(|_| {
+            naming::format_export_filename_from_title(
+                self.index,
+                &self.metadata.title,
+                &self.original_filename,
+            )
+            .map_err(|e| e.to_string())
+        })
+        .unwrap_or_else(|_| {
+            let suffix = naming::sanitize_suffix(&self.original_filename);
+            format!("mbx_aaaa_{}.mp3", suffix)
+        })
     }
 }
