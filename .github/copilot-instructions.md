@@ -14,3 +14,4 @@ Agents MUST invoke the appropriate skill before executing task phases:
 - **Audio Processing**: Native DSP and decoding only. Zero FFmpeg runtime dependency. Zero temp files left behind.
 - **Testing**: Cross-platform headless GUI testing via `egui_kittest` under `cargo test`. No `xvfb-run` required.
 - **Git Workflow**: Agent commits using Conventional Commits v1.0.0 format with Co-authored-by trailer. Auto-commit upon feature completion per Constitution Principle VI.
+- **Project Scripts**: Store all repeatable project scripts in `.specify/scripts/bash/` or `.specify/scripts/python/` (not in a root `scripts/` directory).
