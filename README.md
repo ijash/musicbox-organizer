@@ -37,12 +37,29 @@ To start, click **Scan Folder...** or **Add MP3**. Add songs and set their order
 
 ## What is next?
 
-No future work is listed yet.
+- Save folder-level project configuration in TOML format.
 
 ## Changelog
 
 <details>
 <summary>Release history</summary>
+
+### v2.0.0 (2026-12-07)
+
+- **Breaking change: Standardized exported MP3 file naming (`015-exported-file-naming`)**:
+  - Replaced legacy `XXYY-<slug>.mp3` filenames with the strict contract `^mbx_[a-z]{4}_[a-z0-9_]+\.mp3$` (for example, `mbx_aaaa_my_song.mp3`).
+  - Switched order codes to fixed 4-letter lowercase base-26 (`aaaa` through `zzzz`), increasing capacity from 17,576 to 456,976 tracks in ASCII sort order.
+  - Sanitized suffixes to lowercase letters, digits, and `_` only (no hyphens, no Unicode), capped total exported filenames at 128 bytes (maximum 115 bytes for the suffix), and fell back to `track` when empty.
+  - Updated `musicbox check-compat` to validate the new `mbx_` contract, unique order codes, and the 128-byte filename limit, rejecting legacy `XXYY-` filenames.
+- **Export conflict safety**:
+  - Pre-computed and validated all destination filenames before copying or removing any files.
+  - Added one export-level conflict notice in GUI and CLI (`Overwrite`, `Skip`, or `Cancel`) when existing `mbx_*.mp3` files exist in a non-reformatted destination.
+  - Added CLI `--overwrite` and `--skip` flags, aborting non-interactive runs safely when unconfirmed conflicts exist.
+  - Preserved unrelated non-`mbx_*.mp3` files on `Overwrite` and kept the source-directory overlap guard active.
+- **Clean re-import**:
+  - Detected only complete `mbx_<code>_<suffix>.mp3` contract names on import and stripped one prefix for logical source names and fallback titles without modifying source files on disk.
+- **Documentation & Governance**:
+  - Amended Constitution Principle IX to v2.0.0 and added automated GitHub Release changelog extraction from `README.md`.
 
 ### Documentation update (2026-12-05)
 
